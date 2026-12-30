@@ -63,12 +63,13 @@
       overflow: hidden;
       border-radius: 22px;
       min-height: 144px;
+      cursor: default;
+      user-select: none;
       background:
         linear-gradient(95deg, rgba(9, 19, 39, 0.96) 0%, rgba(15, 31, 61, 0.86) 58%, rgba(15, 31, 61, 0.62) 100%),
         linear-gradient(135deg, #0b162c 0%, #162c52 60%, #1e3a5f 100%);
       border: 1px solid rgba(147, 197, 253, 0.35);
       box-shadow: 0 22px 44px -14px rgba(11, 23, 46, 0.48), 0 4px 14px -4px rgba(37, 99, 235, 0.22);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .futuristic-hero-card::before {
       content: "";
@@ -82,11 +83,6 @@
       -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.95) 65%, rgba(0, 0, 0, 0.4) 100%);
       mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.95) 65%, rgba(0, 0, 0, 0.4) 100%);
     }
-    .futuristic-hero-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(147, 197, 253, 0.6);
-      box-shadow: 0 26px 52px -14px rgba(15, 23, 42, 0.56), 0 0 24px rgba(56, 189, 248, 0.22);
-    }
     .hero-trend-svg {
       position: absolute;
       right: 0;
@@ -96,27 +92,6 @@
       pointer-events: none;
       z-index: 0;
       filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.42));
-    }
-    .hero-cta-ring {
-      position: relative;
-      z-index: 1;
-      width: 46px;
-      height: 46px;
-      border-radius: 999px;
-      background: rgba(59, 130, 246, 0.24);
-      border: 1px solid rgba(147, 197, 253, 0.55);
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.14), 0 0 22px rgba(56, 189, 248, 0.42);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-    }
-    .futuristic-hero-card:hover .hero-cta-ring {
-      transform: translateX(2px);
-      background: rgba(37, 99, 235, 0.45);
-      box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.20), 0 0 28px rgba(56, 189, 248, 0.62);
     }
 
     .futuristic-tile {
@@ -432,8 +407,8 @@
               </div>
             </div>
 
-            <button onclick="switchTab('dashboard')" class="futuristic-hero-card p-5 text-left flex items-center justify-between gap-4">
-              <svg class="hero-trend-svg" viewBox="0 0 320 120" fill="none" aria-hidden="true">
+            <div class="futuristic-hero-card p-5 text-left flex items-center justify-between gap-4" aria-hidden="true">
+              <svg class="hero-trend-svg" viewBox="0 0 320 120" fill="none">
                 <defs>
                   <linearGradient id="trendGrad" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.12" />
@@ -457,10 +432,7 @@
                   <p class="text-sm text-slate-200 mt-1">KPIs y alertas en tiempo real</p>
                 </div>
               </div>
-              <span class="hero-cta-ring">
-                <i data-lucide="arrow-right" class="w-5 h-5"></i>
-              </span>
-            </button>
+            </div>
 
             <div class="grid grid-cols-2 gap-3.5">
               <button onclick="switchTab('dashboard')" class="futuristic-tile p-4 sm:p-5 text-left flex flex-col justify-between min-h-[156px]">
@@ -854,7 +826,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'logicore_control_v13_state';
+    const STORAGE_KEY = 'logicore_control_v15_state';
     const STAGES = ['Recepción', 'Picking', 'Armado', 'Despacho'];
 
     const INITIAL_STATE = {
