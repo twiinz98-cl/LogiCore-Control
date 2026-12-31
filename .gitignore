@@ -3,3 +3,7 @@ index_test.html
 .env 
 .env.* 
 node_modules/
+dist/ 
+dist
+dist/ 
+dist
