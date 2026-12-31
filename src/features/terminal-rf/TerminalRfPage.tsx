@@ -39,11 +39,12 @@ export const TerminalRfPage: React.FC<TerminalRfPageProps> = ({
       const safePallets = Math.max(1, Number.isFinite(pallets) ? pallets : 1);
 
       if (kind === 'alerta') {
+        const alertSummary = cleanDetail || 'Incidencia reportada desde Terminal RF';
+
         const { error } = await supabase.from('alerts').insert({
           org_id: profile.org_id,
           severity: 'high',
-          title: cleanDetail || 'Incidencia reportada desde Terminal RF',
-          message: `Operario: ${profile.full_name}`,
+          message: `${alertSummary} · Operario: ${profile.full_name}`,
           resolved: false,
           created_by: profile.id,
         });

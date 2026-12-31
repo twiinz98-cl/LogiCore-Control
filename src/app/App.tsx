@@ -46,7 +46,7 @@ interface RfEventRow {
 
 interface AlertRow {
   id: string;
-  title: string;
+  message: string;
   severity: string;
   resolved: boolean;
   created_at: string;
@@ -178,7 +178,7 @@ export function App() {
         .limit(30),
       supabase
         .from('alerts')
-        .select('id, title, severity, resolved, created_at')
+        .select('id, message, severity, resolved, created_at')
         .eq('org_id', orgId)
         .eq('resolved', false)
         .order('created_at', { ascending: false })
@@ -375,7 +375,7 @@ export function App() {
     if (termType === 'alerta') {
       const { error } = await supabase.from('alerts').insert({
         org_id: profile.org_id,
-        title: detail || 'Incidencia RF',
+        message: detail || 'Incidencia RF',
         severity: 'high',
         resolved: false,
       });
@@ -834,7 +834,7 @@ export function App() {
                         key={a.id}
                         className="p-3 rounded-xl border border-slate-200 border-l-4 border-l-rose-500 bg-rose-50/40 flex items-start justify-between gap-2"
                       >
-                        <p className="text-xs font-semibold text-slate-900">{a.title}</p>
+                        <p className="text-xs font-semibold text-slate-900">{a.message}</p>
                         <button onClick={() => void resolveAlert(a.id)} className="text-xs font-semibold text-blue-700 hover:underline">
                           Resolver
                         </button>
