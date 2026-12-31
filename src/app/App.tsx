@@ -516,58 +516,61 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {!isMenu && (
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-3 lg:px-6 h-14 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <button onClick={() => setCurrentTab('menu')} className="flex items-center gap-2 text-left shrink-0">
-                <div className="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-xs">
-                  LC
-                </div>
-                <span className="font-display font-bold text-slate-900 text-sm truncate">
-                  {titles[currentTab]}
-                </span>
-              </button>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
-                {profile.role}
+    <div className={isMenu ? 'h-dvh overflow-hidden flex flex-col' : 'min-h-screen flex flex-col'}>
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shrink-0">
+        <div className="max-w-7xl mx-auto px-3 lg:px-6 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button onClick={() => setCurrentTab('menu')} className="flex items-center gap-2 text-left shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-xs">
+                LC
+              </div>
+              <span className="font-display font-bold text-slate-900 text-sm truncate">
+                {titles[currentTab]}
               </span>
-            </div>
-
-            <div className="hidden md:flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100">
-                OTIF <strong className="font-mono">96.4%</strong>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-semibold border border-rose-100">
-                <strong className="font-mono">{alerts.length}</strong> alertas
-              </span>
-              <span className="font-mono text-[11px] text-slate-500 px-1">{clockFull}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={() => setCurrentTab('menu')}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1"
-              >
-                <LayoutGrid className="w-3.5 h-3.5 text-blue-600" />
-                <span>Menú</span>
-              </button>
-              <button
-                onClick={() => void handleLogout()}
-                className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 flex items-center gap-1"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Salir</span>
-              </button>
-            </div>
+            </button>
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
+              {profile.role}
+            </span>
           </div>
-        </header>
-      )}
+
+          <div className="hidden md:flex items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100">
+              OTIF <strong className="font-mono">96.4%</strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-semibold border border-rose-100">
+              <strong className="font-mono">{alerts.length}</strong> alertas
+            </span>
+            <span className="font-mono text-[11px] text-slate-500 px-1">{clockFull}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => setCurrentTab('menu')}
+              aria-current={isMenu ? 'page' : undefined}
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 ${
+                isMenu
+                  ? 'border-blue-200 bg-blue-50 text-blue-700'
+                  : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-blue-600" />
+              <span>Menú</span>
+            </button>
+            <button
+              onClick={() => void handleLogout()}
+              className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 flex items-center gap-1"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Salir</span>
+            </button>
+          </div>
+        </div>
+      </header>
 
       <main
         className={
           isMenu
-            ? 'flex-1 w-full p-0'
+            ? 'h-[calc(100dvh-3.5rem)] w-full overflow-hidden px-3 py-2 flex flex-col'
             : 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-6'
         }
       >
@@ -579,9 +582,9 @@ export function App() {
         )}
 
         {currentTab === 'menu' && (
-          <section className="fade-in">
-            <div className="futuristic-stage">
-              <div className="futuristic-shell">
+          <section className="fade-in h-full min-h-0 flex flex-col">
+            <div className="futuristic-stage !p-0 !min-h-0 h-full min-h-0 flex flex-col">
+              <div className="futuristic-shell h-full min-h-0 flex flex-col">
                 <aside className="hidden lg:flex pc-brand-pane p-8 flex-col justify-between">
                   <div className="space-y-4">
                     <div className="w-14 h-14 rounded-2xl bg-blue-500/20 border border-blue-300/35 text-blue-300 flex items-center justify-center">
@@ -637,126 +640,112 @@ export function App() {
                   </div>
                 </div>
 
-                {/* Vista móvil compacta: todo entra en 1 pantalla sin tanto scroll */}
-                <div className="flex lg:hidden flex-col gap-2.5 p-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-white/95 border border-slate-200 flex items-center justify-center text-blue-600 shrink-0">
-                        <Box className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <h2 className="font-display font-extrabold text-slate-950 text-base leading-tight truncate">
-                          LogiCore Control
-                        </h2>
-                        <p className="text-[11px] text-slate-700 font-medium truncate">
-                          {orgName} · {profile.role}
-                        </p>
-                      </div>
+                {/* Vista móvil fija en 1 pantalla sin scroll */}
+                <div className="flex lg:hidden flex-col gap-2 h-full min-h-0">
+                  <div className="flex items-center justify-between gap-2 shrink-0">
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-slate-700 font-semibold truncate">
+                        {orgName} · {profile.role}
+                      </p>
                     </div>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-mono font-semibold shrink-0">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-mono font-semibold shrink-0">
                       <span>{palletsDone}/{palletsMeta}</span>
                       <span className="w-2 h-2 rounded-full bg-emerald-400" />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button onClick={() => setCurrentTab('dashboard')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-blue !w-9 !h-9"><LayoutGrid className="w-4 h-4" /></span>
+                  <div className="grid grid-cols-2 grid-rows-3 gap-2 flex-1 min-h-0">
+                    <button onClick={() => setCurrentTab('dashboard')} className="futuristic-tile p-2.5 h-full min-h-0 text-left flex flex-col justify-between">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span className="lc-icon-box tone-blue !w-8 !h-8"><LayoutGrid className="w-4 h-4" /></span>
                         <span className="lc-metric-pill !text-[10px]">{palletsDone}/{palletsMeta}</span>
                       </div>
-                      <div className="mt-2 flex items-end justify-between gap-1">
-                        <div>
-                          <h4 className="font-display font-bold text-slate-900 text-xs">Centro de Comando</h4>
+                      <div className="flex items-end justify-between gap-1">
+                        <div className="min-w-0">
+                          <h4 className="font-display font-bold text-slate-900 text-xs truncate">Centro de Comando</h4>
                           <p className="text-[11px] text-slate-500">{alerts.length} alertas</p>
                         </div>
-                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('flow')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-purple !w-9 !h-9"><Workflow className="w-4 h-4" /></span>
+                    <button onClick={() => setCurrentTab('flow')} className="futuristic-tile p-2.5 h-full min-h-0 text-left flex flex-col justify-between">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span className="lc-icon-box tone-purple !w-8 !h-8"><Workflow className="w-4 h-4" /></span>
                         <span className="lc-metric-pill !text-[10px]">{orders.length}</span>
                       </div>
-                      <div className="mt-2 flex items-end justify-between gap-1">
-                        <div>
-                          <h4 className="font-display font-bold text-slate-900 text-xs">Flujo Logístico</h4>
+                      <div className="flex items-end justify-between gap-1">
+                        <div className="min-w-0">
+                          <h4 className="font-display font-bold text-slate-900 text-xs truncate">Flujo Logístico</h4>
                           <p className="text-[11px] text-slate-500">Órdenes</p>
                         </div>
-                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('operators')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-green !w-9 !h-9"><Users className="w-4 h-4" /></span>
+                    <button onClick={() => setCurrentTab('operators')} className="futuristic-tile p-2.5 h-full min-h-0 text-left flex flex-col justify-between">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span className="lc-icon-box tone-green !w-8 !h-8"><Users className="w-4 h-4" /></span>
                         <span className="lc-metric-pill !text-[10px]">{activeOps}/{DEMO_OPERATORS.length}</span>
                       </div>
-                      <div className="mt-2 flex items-end justify-between gap-1">
-                        <div>
-                          <h4 className="font-display font-bold text-slate-900 text-xs">Operarios</h4>
+                      <div className="flex items-end justify-between gap-1">
+                        <div className="min-w-0">
+                          <h4 className="font-display font-bold text-slate-900 text-xs truncate">Operarios</h4>
                           <p className="text-[11px] text-slate-500">Dotación</p>
                         </div>
-                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('safety')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-amber !w-9 !h-9"><ShieldCheck className="w-4 h-4" /></span>
+                    <button onClick={() => setCurrentTab('safety')} className="futuristic-tile p-2.5 h-full min-h-0 text-left flex flex-col justify-between">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span className="lc-icon-box tone-amber !w-8 !h-8"><ShieldCheck className="w-4 h-4" /></span>
                         <span className="lc-metric-pill !text-[10px]">{hsePct}%</span>
                       </div>
-                      <div className="mt-2 flex items-end justify-between gap-1">
-                        <div>
-                          <h4 className="font-display font-bold text-slate-900 text-xs">Seguridad</h4>
+                      <div className="flex items-end justify-between gap-1">
+                        <div className="min-w-0">
+                          <h4 className="font-display font-bold text-slate-900 text-xs truncate">Seguridad</h4>
                           <p className="text-[11px] text-slate-500">Checklist</p>
                         </div>
-                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('terminal')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-slate !w-9 !h-9"><Smartphone className="w-4 h-4" /></span>
+                    <button onClick={() => setCurrentTab('terminal')} className="futuristic-tile p-2.5 h-full min-h-0 text-left flex flex-col justify-between">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span className="lc-icon-box tone-slate !w-8 !h-8"><Smartphone className="w-4 h-4" /></span>
                         <span className="lc-metric-pill !text-[10px]">RF</span>
                       </div>
-                      <div className="mt-2 flex items-end justify-between gap-1">
-                        <div>
-                          <h4 className="font-display font-bold text-slate-900 text-xs">Terminal</h4>
+                      <div className="flex items-end justify-between gap-1">
+                        <div className="min-w-0">
+                          <h4 className="font-display font-bold text-slate-900 text-xs truncate">Terminal</h4>
                           <p className="text-[11px] text-slate-500">Registro RF</p>
                         </div>
-                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('reports')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-teal !w-9 !h-9"><FileSpreadsheet className="w-4 h-4" /></span>
+                    <button onClick={() => setCurrentTab('reports')} className="futuristic-tile p-2.5 h-full min-h-0 text-left flex flex-col justify-between">
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span className="lc-icon-box tone-teal !w-8 !h-8"><FileSpreadsheet className="w-4 h-4" /></span>
                         <span className="lc-metric-pill !text-[10px]">CSV</span>
                       </div>
-                      <div className="mt-2 flex items-end justify-between gap-1">
-                        <div>
-                          <h4 className="font-display font-bold text-slate-900 text-xs">Reportes</h4>
+                      <div className="flex items-end justify-between gap-1">
+                        <div className="min-w-0">
+                          <h4 className="font-display font-bold text-slate-900 text-xs truncate">Reportes</h4>
                           <p className="text-[11px] text-slate-500">Exportar</p>
                         </div>
-                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
                   </div>
 
-                  <div className="futuristic-footer px-3.5 py-2.5 flex items-center justify-between text-xs">
+                  <div className="futuristic-footer px-3 py-2 flex items-center justify-between text-xs shrink-0">
                     <div className="flex items-center gap-2 font-medium">
                       <span className="w-2 h-2 rounded-full bg-emerald-400" />
                       <span>Nube activa · {clockShort}</span>
                     </div>
-                    <button
-                      onClick={() => void handleLogout()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 font-semibold"
-                    >
-                      <LogOut className="w-3 h-3" />
-                      Salir
-                    </button>
+                    <span className="text-[11px] text-slate-300 font-mono">{alerts.length} alertas</span>
                   </div>
                 </div>
               </div>
