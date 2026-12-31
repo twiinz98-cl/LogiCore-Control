@@ -26,12 +26,12 @@
 }
 
 .futuristic-stage {
-  min-height: 100vh;
+  min-height: 100%;
   width: 100%;
-  padding: 18px 16px 28px;
+  padding: 10px 14px 12px;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: stretch;
   background:
     radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.36), transparent 44%),
     radial-gradient(circle at 92% 92%, rgba(37, 99, 235, 0.3), transparent 48%),
@@ -137,7 +137,7 @@
 @media (min-width: 1024px) {
   .futuristic-stage {
     align-items: center;
-    padding: 32px;
+    padding: 24px 32px;
     background: linear-gradient(155deg, #091120 0%, #0f1d36 55%, #162847 100%);
   }
   .futuristic-shell {
