@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terminal RF en Vivo — LogiCore Control</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --line: #cbd5e1;
+      --ink: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 1.25rem;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+    }
+    h1, h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 0.9rem; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem; }
+    input, select {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    button {
+      padding: 0.72rem 1rem;
+      border: 0;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    button.secondary { background: #e2e8f0; color: var(--ink); }
+    .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.75rem; }
+    .status { font-size: 0.88rem; color: var(--ok); font-weight: 600; margin-top: 0.6rem; }
+    .err { color: #b91c1c; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid #e2e8f0; }
+    th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="loginCard">
+      <h1>LogiCore Control — Terminal RF (Prueba en Vivo)</h1>
+      <p class="sub">Inicia sesión con tu cuenta vinculada a tu empresa en Supabase.</p>
+      <div class="row">
+        <div>
+          <label for="email">Correo</label>
+          <input id="email" type="email" autocomplete="username" placeholder="tu@correo.com" />
+        </div>
+        <div>
+          <label for="password">Contraseña</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btnLogin" onclick="iniciarSesion()">Entrar a Terminal RF</button>
+      </div>
+      <div id="loginMsg" class="status"></div>
+    </div>
+
+    <div class="card hidden" id="appCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+        <div>
+          <h1 id="orgTitle">Terminal RF</h1>
+          <p class="sub" id="userMeta" style="margin:0;"></p>
+        </div>
+        <button class="secondary" onclick="cerrarSesion()">Salir</button>
+      </div>
+
+      <hr style="border:0; border-top:1px solid #e2e8f0; margin:0.9rem 0;" />
+
+      <h2>Registrar movimiento RF</h2>
+      <div class="row">
+        <div>
+          <label for="eventType">Tipo de registro</label>
+          <select id="eventType">
+            <option value="pallet_armado">Pallet armado</option>
+            <option value="picking_ok">Picking validado</option>
+            <option value="merma">Merma / incidencia</option>
+          </select>
+        </div>
+        <div>
+          <label for="pallets">Cantidad de pallets</label>
+          <input id="pallets" type="number" min="1" value="1" />
+        </div>
+      </div>
+      <div class="actions">
+        <button onclick="registrarEvento()">Guardar en nube</button>
+        <button class="secondary" onclick="cargarEventos()">Actualizar ahora</button>
+      </div>
+      <div id="rfMsg" class="status"></div>
+    </div>
+
+    <div class="card hidden" id="listCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+        <h2 style="margin:0;">Historial en tiempo real (tu empresa)</h2>
+        <span class="pill" id="countPill">0 registros</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>Tipo</th>
+            <th>Pallets</th>
+          </tr>
+        </thead>
+        <tbody id="eventsBody">
+          <tr><td colspan="3">Sin registros aún.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://sczuqwesermswblasnon.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_HQoki3WIImreEtQMN7t9SA_bKAWqYXX';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    let sesionActual = null;
+    let perfilActual = null;
+    let canalRealtime = null;
+
+    function setMsg(id, text, isError = false) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = isError ? 'status err' : 'status';
+    }
+
+    async function iniciarSesion() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      setMsg('loginMsg', 'Validando credenciales...');
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        setMsg('loginMsg', 'Error: ' + error.message, true);
+        return;
+      }
+
+      sesionActual = data.session;
+      await cargarPerfilYArrancar();
+    }
+
+    async function cargarPerfilYArrancar() {
+      const { data: perfil, error } = await sb
+        .from('profiles')
+        .select('id, org_id, full_name, role, organizations(name)')
+        .eq('id', sesionActual.user.id)
+        .single();
+
+      if (error) {
+        setMsg('loginMsg', 'No se pudo leer tu perfil: ' + error.message, true);
+        return;
+      }
+
+      perfilActual = perfil;
+      document.getElementById('loginCard').classList.add('hidden');
+      document.getElementById('appCard').classList.remove('hidden');
+      document.getElementById('listCard').classList.remove('hidden');
+
+      const orgName = perfil.organizations?.name || 'Empresa';
+      document.getElementById('orgTitle').textContent = `Terminal RF — ${orgName}`;
+      document.getElementById('userMeta').textContent =
+        `${perfil.full_name} · Rol: ${perfil.role} · ${sesionActual.user.email}`;
+
+      await cargarEventos();
+      suscribirRealtime();
+    }
+
+    async function registrarEvento() {
+      if (!perfilActual) return;
+      const eventType = document.getElementById('eventType').value;
+      const pallets = Math.max(1, parseInt(document.getElementById('pallets').value, 10) || 1);
+
+      setMsg('rfMsg', 'Guardando...');
+
+      const { error } = await sb.from('rf_events').insert({
+        org_id: perfilActual.org_id,
+        operator_id: perfilActual.id,
+        event_type: eventType,
+        pallets
+      });
+
+      if (error) {
+        setMsg('rfMsg', 'Error al guardar: ' + error.message, true);
+        return;
+      }
+
+      setMsg('rfMsg', `Guardado (${pallets} pallet/s). Si tienes otra pestaña abierta, debería aparecer sola.`);
+    }
+
+    async function cargarEventos() {
+      if (!perfilActual) return;
+      const { data, error } = await sb
+        .from('rf_events')
+        .select('id, event_type, pallets, created_at')
+        .eq('org_id', perfilActual.org_id)
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (error) {
+        setMsg('rfMsg', 'Error al leer historial: ' + error.message, true);
+        return;
+      }
+
+      renderEventos(data || []);
+    }
+
+    function renderEventos(filas) {
+      const tbody = document.getElementById('eventsBody');
+      document.getElementById('countPill').textContent = `${filas.length} registros`;
+
+      if (!filas.length) {
+        tbody.innerHTML = '<tr><td colspan="3">Sin registros aún.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filas.map((r) => {
+        const hora = new Date(r.created_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        return `<tr><td>${hora}</td><td>${r.event_type}</td><td><strong>${r.pallets}</strong></td></tr>`;
+      }).join('');
+    }
+
+    function suscribirRealtime() {
+      if (canalRealtime) {
+        sb.removeChannel(canalRealtime);
+      }
+      canalRealtime = sb
+        .channel('rf_events_live')
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'rf_events',
+            filter: `org_id=eq.${perfilActual.org_id}`
+          },
+          () => {
+            cargarEventos();
+          }
+        )
+        .subscribe();
+    }
+
+    async function cerrarSesion() {
+      if (canalRealtime) sb.removeChannel(canalRealtime);
+      await sb.auth.signOut();
+      location.reload();
+    }
+  </script>
+</body>
+</html>

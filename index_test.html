@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prueba LogiCore + Supabase</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f9; color: #0f172a; padding: 2rem; }
+    .card { max-width: 420px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1.5rem; }
+    input { width: 100%; padding: 0.65rem; margin: 0.4rem 0 0.9rem; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+    button { width: 100%; padding: 0.75rem; background: #1d4ed8; color: #fff; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    pre { background: #f1f5f9; padding: 0.75rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Prueba de Login — LogiCore</h2>
+    <label>Correo</label>
+    <input id="email" type="email" placeholder="tu@correo.com" />
+    <label>Contraseña</label>
+    <input id="password" type="password" placeholder="••••••••" />
+    <button onclick="probarLogin()">Entrar y leer mi perfil</button>
+    <pre id="salida">Esperando prueba...</pre>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://sczuqwesermswblasnon.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_HQoki3WIImreEtQMN7t9SA_bKAWqYXX';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    async function probarLogin() {
+      const salida = document.getElementById('salida');
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      salida.textContent = 'Conectando...';
+
+      const { data: authData, error: authError } = await sb.auth.signInWithPassword({ email, password });
+      if (authError) {
+        salida.textContent = 'Error de login: ' + authError.message;
+        return;
+      }
+
+      const { data: perfil, error: perfilError } = await sb
+        .from('profiles')
+        .select('full_name, role, org_id, organizations(name)')
+        .eq('id', authData.user.id)
+        .single();
+
+      if (perfilError) {
+        salida.textContent = 'Login OK, pero error al leer perfil: ' + perfilError.message;
+        return;
+      }
+
+      salida.textContent = JSON.stringify({
+        estado: 'CONEXIÓN EXITOSA',
+        usuario: authData.user.email,
+        perfil
+      }, null, 2);
+    }
+  </script>
+</body>
+</html>
