@@ -21,6 +21,7 @@ import { supabase } from '../lib/supabase';
 
 type TabId = 'menu' | 'dashboard' | 'flow' | 'operators' | 'safety' | 'terminal' | 'reports';
 type StageKey = 'reception' | 'picking' | 'armado' | 'dispatch';
+type RoleKey = 'admin' | 'supervisor' | 'operator';
 
 interface ProfileData {
   id: string;
@@ -117,6 +118,7 @@ function canEditTab(role: string, tab: TabId): boolean {
 export function App() {
   const [sessionUser, setSessionUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [previewRole, setPreviewRole] = useState<RoleKey>('admin');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
@@ -227,6 +229,11 @@ export function App() {
         organizations: Array.isArray(prof.organizations) ? prof.organizations[0] : prof.organizations,
       };
       setProfile(normalized);
+      setPreviewRole(
+        normalized.role === 'admin' || normalized.role === 'supervisor' || normalized.role === 'operator'
+          ? normalized.role
+          : 'operator'
+      );
       await loadCloudState(normalized.org_id);
       setCurrentTab('menu');
     },
@@ -276,6 +283,8 @@ export function App() {
     };
   }, [profile?.org_id, loadCloudState]);
 
+  const effectiveRole = profile?.role === 'admin' ? previewRole : profile?.role || 'operator';
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -296,6 +305,7 @@ export function App() {
     await supabase.auth.signOut();
     setSessionUser(null);
     setProfile(null);
+    setPreviewRole('admin');
     setOrders([]);
     setRfEvents([]);
     setAlerts([]);
@@ -335,7 +345,7 @@ export function App() {
   );
 
   const toggleChecklist = (id: number) => {
-    if (!profile || !canEditTab(profile.role, 'safety')) return;
+    if (!profile || !canEditTab(effectiveRole, 'safety')) return;
     setChecklist((prev) => {
       const next = prev.map((c) => (c.id === id ? { ...c, done: !c.done } : c));
       try {
@@ -348,7 +358,7 @@ export function App() {
   };
 
   const addNewOrder = async () => {
-    if (!profile || !canEditTab(profile.role, 'flow')) return;
+    if (!profile || !canEditTab(effectiveRole, 'flow')) return;
     const code = newCode.trim();
     if (!code) {
       showToast('Escribe un código de orden');
@@ -374,7 +384,7 @@ export function App() {
   };
 
   const advanceOrder = async (id: string, currentStage: string) => {
-    if (!profile || !canEditTab(profile.role, 'flow')) return;
+    if (!profile || !canEditTab(effectiveRole, 'flow')) return;
     const idx = STAGES_FLOW.indexOf(currentStage as StageKey);
     const nextStage = STAGES_FLOW[Math.min(STAGES_FLOW.length - 1, Math.max(0, idx) + 1)];
     const { error } = await supabase
@@ -391,7 +401,7 @@ export function App() {
   };
 
   const submitTerminalAction = async () => {
-    if (!profile || !canEditTab(profile.role, 'terminal')) return;
+    if (!profile || !canEditTab(effectiveRole, 'terminal')) return;
     const pallets = Math.max(1, Number(termPallets) || 1);
     const detail = termDetail.trim();
 
@@ -425,7 +435,7 @@ export function App() {
   };
 
   const resolveAlert = async (id: string) => {
-    if (!profile || !canEditTab(profile.role, 'dashboard') || resolvingAlertId) return;
+    if (!profile || !canEditTab(effectiveRole, 'dashboard') || resolvingAlertId) return;
     setResolvingAlertId(id);
     try {
       const { error } = await supabase
@@ -510,10 +520,10 @@ export function App() {
   const orgName = profile.organizations?.name || 'Empresa';
   const orgId = profile.org_id;
   const isMenu = currentTab === 'menu';
-  const canEditDashboard = canEditTab(profile.role, 'dashboard');
-  const canEditFlow = canEditTab(profile.role, 'flow');
-  const canEditSafety = canEditTab(profile.role, 'safety');
-  const canEditTerminal = canEditTab(profile.role, 'terminal');
+  const canEditDashboard = canEditTab(effectiveRole, 'dashboard');
+  const canEditFlow = canEditTab(effectiveRole, 'flow');
+  const canEditSafety = canEditTab(effectiveRole, 'safety');
+  const canEditTerminal = canEditTab(effectiveRole, 'terminal');
 
   const titles: Record<TabId, string> = {
     menu: 'Menú de Módulos',
@@ -545,8 +555,20 @@ export function App() {
               </span>
             </button>
             <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
-              {profile.role}
+              {effectiveRole}
             </span>
+            {profile.role === 'admin' && (
+              <select
+                aria-label="Ver como rol"
+                value={previewRole}
+                onChange={(e) => setPreviewRole(e.target.value as RoleKey)}
+                className="bg-amber-50 border border-amber-300 text-amber-900 rounded-lg px-2 py-1 text-[11px] font-semibold shrink-0"
+              >
+                <option value="admin">Vista: admin</option>
+                <option value="supervisor">Vista: supervisor</option>
+                <option value="operator">Vista: operator</option>
+              </select>
+            )}
           </div>
 
           <div className="hidden md:flex items-center gap-2 text-xs">
@@ -617,7 +639,7 @@ export function App() {
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center gap-2 font-semibold text-white">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                    <span>Supabase Sync · {profile.role}</span>
+                    <span>Supabase Sync · {effectiveRole}</span>
                   </div>
                   <p className="font-mono text-xs text-slate-400">v2.0-cloud · {clockShort}</p>
                   <button onClick={() => void handleLogout()} className="mt-2 text-xs text-rose-300 hover:underline">
@@ -658,7 +680,7 @@ export function App() {
               <div className="flex items-center justify-between gap-2 shrink-0">
                 <div className="min-w-0">
                   <p className="text-xs text-slate-700 font-semibold truncate">
-                    {orgName} · {profile.role}
+                    {orgName} · {effectiveRole}
                   </p>
                 </div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-mono font-semibold shrink-0">
