@@ -9,6 +9,7 @@ import {
   Download,
   FileSpreadsheet,
   LayoutGrid,
+  LogOut,
   Plus,
   ShieldCheck,
   Smartphone,
@@ -111,6 +112,14 @@ function escapeCsvField(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+function canEditTab(role: string, tab: TabId): boolean {
+  if (role === 'admin') return true;
+  if (role === 'supervisor') {
+    return tab === 'dashboard' || tab === 'flow' || tab === 'operators' || tab === 'reports';
+  }
+  return tab === 'terminal' || tab === 'safety';
+}
+
 export function App() {
   const [sessionUser, setSessionUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ProfileData | null>(null);
@@ -141,6 +150,9 @@ export function App() {
   const [termType, setTermType] = useState<'pallet_armado' | 'picking_ok' | 'alerta'>('pallet_armado');
   const [termPallets, setTermPallets] = useState(1);
   const [termDetail, setTermDetail] = useState('');
+
+  const [confirmingAlertId, setConfirmingAlertId] = useState<string | null>(null);
+  const [resolvingAlertId, setResolvingAlertId] = useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
   const palletsMeta = 450;
@@ -313,6 +325,7 @@ export function App() {
   );
 
   const toggleChecklist = (id: number) => {
+    if (!profile || !canEditTab(profile.role, 'safety')) return;
     setChecklist((prev) => {
       const next = prev.map((c) => (c.id === id ? { ...c, done: !c.done } : c));
       try {
@@ -325,7 +338,7 @@ export function App() {
   };
 
   const addNewOrder = async () => {
-    if (!profile) return;
+    if (!profile || !canEditTab(profile.role, 'flow')) return;
     const code = newCode.trim();
     if (!code) {
       showToast('Escribe un código de orden');
@@ -351,7 +364,7 @@ export function App() {
   };
 
   const advanceOrder = async (id: string, currentStage: string) => {
-    if (!profile) return;
+    if (!profile || !canEditTab(profile.role, 'flow')) return;
     const idx = STAGES_FLOW.indexOf(currentStage as StageKey);
     const nextStage = STAGES_FLOW[Math.min(STAGES_FLOW.length - 1, Math.max(0, idx) + 1)];
     const { error } = await supabase
@@ -368,7 +381,7 @@ export function App() {
   };
 
   const submitTerminalAction = async () => {
-    if (!profile) return;
+    if (!profile || !canEditTab(profile.role, 'terminal')) return;
     const pallets = Math.max(1, Number(termPallets) || 1);
     const detail = termDetail.trim();
 
@@ -402,18 +415,24 @@ export function App() {
   };
 
   const resolveAlert = async (id: string) => {
-    if (!profile) return;
-    const { error } = await supabase
-      .from('alerts')
-      .update({ resolved: true })
-      .eq('id', id)
-      .eq('org_id', profile.org_id);
-    if (error) {
-      showToast(`Error: ${error.message}`);
-      return;
+    if (!profile || !canEditTab(profile.role, 'dashboard') || resolvingAlertId) return;
+    setResolvingAlertId(id);
+    try {
+      const { error } = await supabase
+        .from('alerts')
+        .update({ resolved: true })
+        .eq('id', id)
+        .eq('org_id', profile.org_id);
+      if (error) {
+        showToast(`Error: ${error.message}`);
+        return;
+      }
+      setConfirmingAlertId(null);
+      showToast('Alerta resuelta');
+      await loadCloudState(profile.org_id);
+    } finally {
+      setResolvingAlertId(null);
     }
-    showToast('Alerta resuelta');
-    await loadCloudState(profile.org_id);
   };
 
   const exportCSV = () => {
@@ -481,6 +500,11 @@ export function App() {
   const orgName = profile.organizations?.name || 'Empresa';
   const orgId = profile.org_id;
   const isMenu = currentTab === 'menu';
+  const canEditDashboard = canEditTab(profile.role, 'dashboard');
+  const canEditFlow = canEditTab(profile.role, 'flow');
+  const canEditSafety = canEditTab(profile.role, 'safety');
+  const canEditTerminal = canEditTab(profile.role, 'terminal');
+
   const titles: Record<TabId, string> = {
     menu: 'Menú de Módulos',
     dashboard: 'Centro de Comando',
@@ -494,53 +518,46 @@ export function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {!isMenu && (
-        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/90">
-          <div className="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <button onClick={() => setCurrentTab('menu')} className="flex items-center gap-2.5 text-left shrink-0">
-                <div className="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-sm">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-3 lg:px-6 h-14 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button onClick={() => setCurrentTab('menu')} className="flex items-center gap-2 text-left shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-xs">
                   LC
                 </div>
-                <div className="leading-none">
-                  <span className="font-display font-extrabold text-slate-900 text-base tracking-tight block">
-                    LogiCore
-                  </span>
-                  <span className="text-[10px] font-medium text-slate-500 hidden sm:block mt-0.5">{orgName}</span>
-                </div>
+                <span className="font-display font-bold text-slate-900 text-sm truncate">
+                  {titles[currentTab]}
+                </span>
               </button>
-              <span className="h-5 w-px bg-slate-200 hidden sm:block" />
-              <h1 className="font-display font-bold text-slate-900 text-sm sm:text-base truncate">
-                {titles[currentTab]}
-              </h1>
+              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
+                {profile.role}
+              </span>
             </div>
 
             <div className="hidden md:flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                {profile.role}
-              </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100">
                 OTIF <strong className="font-mono">96.4%</strong>
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-semibold border border-rose-100">
                 <strong className="font-mono">{alerts.length}</strong> alertas
               </span>
-              <span className="font-mono text-[11px] text-slate-500 px-2">{clockFull}</span>
+              <span className="font-mono text-[11px] text-slate-500 px-1">{clockFull}</span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={() => setCurrentTab('menu')}
-                className="lc-btn-secondary px-3 py-2 text-xs font-semibold flex items-center gap-1.5"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1"
               >
-                <LayoutGrid className="w-4 h-4 text-blue-600" />
+                <LayoutGrid className="w-3.5 h-3.5 text-blue-600" />
                 <span>Menú</span>
               </button>
               <button
                 onClick={() => void handleLogout()}
-                className="lc-btn-secondary px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 flex items-center gap-1"
               >
-                Salir
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Salir</span>
               </button>
             </div>
           </div>
@@ -551,12 +568,12 @@ export function App() {
         className={
           isMenu
             ? 'flex-1 w-full p-0'
-            : 'flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 pb-24 lg:pb-6'
+            : 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-6'
         }
       >
         {toastMsg && (
-          <div className="fixed bottom-20 lg:bottom-5 right-5 z-50 flex items-center gap-2 bg-slate-900 text-white border border-amber-400/70 px-4 py-2.5 rounded-xl text-xs font-medium shadow-xl">
-            <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="fixed bottom-20 lg:bottom-5 right-4 z-50 flex items-center gap-2 bg-slate-900/95 text-white border border-amber-400/60 px-3.5 py-2 rounded-full text-xs font-medium shadow-lg">
+            <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>{toastMsg}</span>
           </div>
         )}
@@ -582,7 +599,7 @@ export function App() {
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center gap-2 font-semibold text-white">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                      <span>Supabase Sync</span>
+                      <span>Supabase Sync · {profile.role}</span>
                     </div>
                     <p className="font-mono text-xs text-slate-400">v2.0-cloud · {clockShort}</p>
                     <button onClick={() => void handleLogout()} className="mt-2 text-xs text-rose-300 hover:underline">
@@ -620,128 +637,124 @@ export function App() {
                   </div>
                 </div>
 
-                <div className="flex lg:hidden flex-col gap-3.5">
-                  <div className="flex items-center justify-between gap-3 pt-1">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-white/90 border border-slate-200 flex items-center justify-center text-blue-600">
-                        <Box className="w-6 h-6" />
+                {/* Vista móvil compacta: todo entra en 1 pantalla sin tanto scroll */}
+                <div className="flex lg:hidden flex-col gap-2.5 p-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-white/95 border border-slate-200 flex items-center justify-center text-blue-600 shrink-0">
+                        <Box className="w-5 h-5" />
                       </div>
-                      <div>
-                        <h2 className="font-display font-extrabold text-slate-950 text-xl">LogiCore Control</h2>
-                        <p className="text-xs text-slate-700 font-medium">{orgName}</p>
+                      <div className="min-w-0">
+                        <h2 className="font-display font-extrabold text-slate-950 text-base leading-tight truncate">
+                          LogiCore Control
+                        </h2>
+                        <p className="text-[11px] text-slate-700 font-medium truncate">
+                          {orgName} · {profile.role}
+                        </p>
                       </div>
                     </div>
-                    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs font-mono font-semibold">
-                      <span>{palletsDone} / {palletsMeta}</span>
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                    </div>
-                  </div>
-
-                  <div className="futuristic-hero-card p-5 flex items-center justify-between gap-4" aria-hidden="true">
-                    <svg className="hero-trend-svg" viewBox="0 0 320 120" fill="none">
-                      <path d="M12 104 L74 88 L126 94 L182 64 L234 52 L308 18" stroke="#34d399" strokeWidth="3" strokeLinecap="round" />
-                    </svg>
-                    <div className="relative z-10 flex items-stretch gap-3.5">
-                      <span className="w-1.5 rounded-full bg-emerald-400" />
-                      <div className="py-1">
-                        <h3 className="font-display font-extrabold text-white text-xl">Centro de Comando</h3>
-                        <p className="text-sm text-slate-200 mt-1">KPIs y alertas en tiempo real</p>
-                      </div>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-mono font-semibold shrink-0">
+                      <span>{palletsDone}/{palletsMeta}</span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3.5">
-                    <button onClick={() => setCurrentTab('dashboard')} className="futuristic-tile p-4 text-left flex flex-col justify-between min-h-[144px]">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button onClick={() => setCurrentTab('dashboard')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-blue"><LayoutGrid className="w-6 h-6" /></span>
-                        <span className="lc-metric-pill">{palletsDone} / {palletsMeta}</span>
+                        <span className="lc-icon-box tone-blue !w-9 !h-9"><LayoutGrid className="w-4 h-4" /></span>
+                        <span className="lc-metric-pill !text-[10px]">{palletsDone}/{palletsMeta}</span>
                       </div>
-                      <div className="mt-4 flex items-end justify-between">
+                      <div className="mt-2 flex items-end justify-between gap-1">
                         <div>
-                          <h4 className="font-display font-bold text-slate-900 text-sm">Centro de Comando</h4>
-                          <p className="text-xs text-slate-500">KPIs y alertas</p>
+                          <h4 className="font-display font-bold text-slate-900 text-xs">Centro de Comando</h4>
+                          <p className="text-[11px] text-slate-500">{alerts.length} alertas</p>
                         </div>
-                        <span className="futuristic-arrow"><ArrowRight className="w-4 h-4" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('flow')} className="futuristic-tile p-4 text-left flex flex-col justify-between min-h-[144px]">
+                    <button onClick={() => setCurrentTab('flow')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-purple"><Workflow className="w-6 h-6" /></span>
-                        <span className="lc-metric-pill">{orders.length}</span>
+                        <span className="lc-icon-box tone-purple !w-9 !h-9"><Workflow className="w-4 h-4" /></span>
+                        <span className="lc-metric-pill !text-[10px]">{orders.length}</span>
                       </div>
-                      <div className="mt-4 flex items-end justify-between">
+                      <div className="mt-2 flex items-end justify-between gap-1">
                         <div>
-                          <h4 className="font-display font-bold text-slate-900 text-sm">Flujo Logístico</h4>
-                          <p className="text-xs text-slate-500">Órdenes en curso</p>
+                          <h4 className="font-display font-bold text-slate-900 text-xs">Flujo Logístico</h4>
+                          <p className="text-[11px] text-slate-500">Órdenes</p>
                         </div>
-                        <span className="futuristic-arrow"><ArrowRight className="w-4 h-4" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('operators')} className="futuristic-tile p-4 text-left flex flex-col justify-between min-h-[144px]">
+                    <button onClick={() => setCurrentTab('operators')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-green"><Users className="w-6 h-6" /></span>
-                        <span className="lc-metric-pill">{activeOps}/{DEMO_OPERATORS.length}</span>
+                        <span className="lc-icon-box tone-green !w-9 !h-9"><Users className="w-4 h-4" /></span>
+                        <span className="lc-metric-pill !text-[10px]">{activeOps}/{DEMO_OPERATORS.length}</span>
                       </div>
-                      <div className="mt-4 flex items-end justify-between">
+                      <div className="mt-2 flex items-end justify-between gap-1">
                         <div>
-                          <h4 className="font-display font-bold text-slate-900 text-sm">Operarios</h4>
-                          <p className="text-xs text-slate-500">Dotación</p>
+                          <h4 className="font-display font-bold text-slate-900 text-xs">Operarios</h4>
+                          <p className="text-[11px] text-slate-500">Dotación</p>
                         </div>
-                        <span className="futuristic-arrow"><ArrowRight className="w-4 h-4" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('safety')} className="futuristic-tile p-4 text-left flex flex-col justify-between min-h-[144px]">
+                    <button onClick={() => setCurrentTab('safety')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-amber"><ShieldCheck className="w-6 h-6" /></span>
-                        <span className="lc-metric-pill">{hsePct}%</span>
+                        <span className="lc-icon-box tone-amber !w-9 !h-9"><ShieldCheck className="w-4 h-4" /></span>
+                        <span className="lc-metric-pill !text-[10px]">{hsePct}%</span>
                       </div>
-                      <div className="mt-4 flex items-end justify-between">
+                      <div className="mt-2 flex items-end justify-between gap-1">
                         <div>
-                          <h4 className="font-display font-bold text-slate-900 text-sm">Seguridad</h4>
-                          <p className="text-xs text-slate-500">Checklist</p>
+                          <h4 className="font-display font-bold text-slate-900 text-xs">Seguridad</h4>
+                          <p className="text-[11px] text-slate-500">Checklist</p>
                         </div>
-                        <span className="futuristic-arrow"><ArrowRight className="w-4 h-4" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('terminal')} className="futuristic-tile p-4 text-left flex flex-col justify-between min-h-[144px]">
+                    <button onClick={() => setCurrentTab('terminal')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-slate"><Smartphone className="w-6 h-6" /></span>
-                        <span className="lc-metric-pill">RF</span>
+                        <span className="lc-icon-box tone-slate !w-9 !h-9"><Smartphone className="w-4 h-4" /></span>
+                        <span className="lc-metric-pill !text-[10px]">RF</span>
                       </div>
-                      <div className="mt-4 flex items-end justify-between">
+                      <div className="mt-2 flex items-end justify-between gap-1">
                         <div>
-                          <h4 className="font-display font-bold text-slate-900 text-sm">Terminal</h4>
-                          <p className="text-xs text-slate-500">Registro RF</p>
+                          <h4 className="font-display font-bold text-slate-900 text-xs">Terminal</h4>
+                          <p className="text-[11px] text-slate-500">Registro RF</p>
                         </div>
-                        <span className="futuristic-arrow"><ArrowRight className="w-4 h-4" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
 
-                    <button onClick={() => setCurrentTab('reports')} className="futuristic-tile p-4 text-left flex flex-col justify-between min-h-[144px]">
+                    <button onClick={() => setCurrentTab('reports')} className="futuristic-tile p-3 text-left flex flex-col justify-between min-h-[112px]">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="lc-icon-box tone-teal"><FileSpreadsheet className="w-6 h-6" /></span>
-                        <span className="lc-metric-pill">CSV</span>
+                        <span className="lc-icon-box tone-teal !w-9 !h-9"><FileSpreadsheet className="w-4 h-4" /></span>
+                        <span className="lc-metric-pill !text-[10px]">CSV</span>
                       </div>
-                      <div className="mt-4 flex items-end justify-between">
+                      <div className="mt-2 flex items-end justify-between gap-1">
                         <div>
-                          <h4 className="font-display font-bold text-slate-900 text-sm">Reportes</h4>
-                          <p className="text-xs text-slate-500">Exportar</p>
+                          <h4 className="font-display font-bold text-slate-900 text-xs">Reportes</h4>
+                          <p className="text-[11px] text-slate-500">Exportar</p>
                         </div>
-                        <span className="futuristic-arrow"><ArrowRight className="w-4 h-4" /></span>
+                        <span className="futuristic-arrow !w-6 !h-6"><ArrowRight className="w-3 h-3" /></span>
                       </div>
                     </button>
                   </div>
 
-                  <div className="futuristic-footer px-4 py-3 flex items-center justify-between text-xs">
+                  <div className="futuristic-footer px-3.5 py-2.5 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 font-medium">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
                       <span>Nube activa · {clockShort}</span>
                     </div>
-                    <button onClick={() => void handleLogout()} className="text-rose-300 font-semibold">
+                    <button
+                      onClick={() => void handleLogout()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 font-semibold"
+                    >
+                      <LogOut className="w-3 h-3" />
                       Salir
                     </button>
                   </div>
@@ -752,97 +765,96 @@ export function App() {
         )}
 
         {currentTab === 'dashboard' && (
-          <section className="fade-in space-y-4 sm:space-y-5">
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-              <div className="lc-card p-4 border-t-4 border-t-blue-600">
-                <span className="text-xs font-semibold text-slate-500 uppercase">Pallets RF hoy</span>
-                <div className="flex items-baseline gap-1.5 mt-2">
-                  <span className="font-mono text-3xl font-bold text-slate-900">{palletsDone}</span>
+          <section className="fade-in space-y-3 sm:space-y-4">
+            <div className="lc-card p-3.5 sm:p-4 flex flex-col">
+              <div className="flex items-center justify-between mb-2.5">
+                <h3 className="font-display font-bold text-slate-900 text-sm sm:text-base">Alertas del turno</h3>
+                <span className="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
+                  {alerts.length}
+                </span>
+              </div>
+              <div className="space-y-2 overflow-y-auto max-h-56">
+                {alerts.length ? (
+                  alerts.map((a) => (
+                    <div
+                      key={a.id}
+                      className="p-2.5 rounded-xl border border-slate-200 border-l-4 border-l-rose-500 bg-rose-50/40 flex items-center justify-between gap-2"
+                    >
+                      <p className="text-xs font-semibold text-slate-900 min-w-0 break-words">{a.message}</p>
+                      {canEditDashboard && (
+                        confirmingAlertId === a.id ? (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={resolvingAlertId === a.id}
+                              onClick={() => void resolveAlert(a.id)}
+                              className="px-2 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60"
+                            >
+                              {resolvingAlertId === a.id ? '...' : 'Sí'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingAlertId(null)}
+                              className="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200"
+                            >
+                              No
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingAlertId(a.id)}
+                            className="px-2.5 py-1 rounded-md text-[11px] font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
+                          >
+                            Resolver
+                          </button>
+                        )
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-slate-500 py-2 text-center">Sin alertas abiertas.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+              <div className="lc-card p-3 border-t-4 border-t-blue-600">
+                <span className="text-[11px] font-semibold text-slate-500 uppercase">Pallets RF hoy</span>
+                <div className="flex items-baseline gap-1 mt-1">
+                  <span className="font-mono text-2xl font-bold text-slate-900">{palletsDone}</span>
                   <span className="font-mono text-xs text-slate-500">/ {palletsMeta}</span>
                 </div>
-                <div className="mt-2.5 w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div className="mt-2 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                   <div className="bg-blue-600 h-full rounded-full" style={{ width: `${palletsPct}%` }} />
                 </div>
-                <p className="text-xs text-blue-700 font-medium mt-1.5">{palletsPct.toFixed(1)}% del objetivo</p>
               </div>
 
-              <div className="lc-card p-4 border-t-4 border-t-emerald-500">
-                <span className="text-xs font-semibold text-slate-500 uppercase">OTIF</span>
-                <div className="flex items-center gap-1.5 mt-2">
-                  <span className="font-mono text-3xl font-bold text-slate-900">96.4%</span>
-                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+              <div className="lc-card p-3 border-t-4 border-t-emerald-500">
+                <span className="text-[11px] font-semibold text-slate-500 uppercase">OTIF</span>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="font-mono text-2xl font-bold text-slate-900">96.4%</span>
+                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
                     Meta 95%
                   </span>
                 </div>
               </div>
 
-              <div className="lc-card p-4 border-t-4 border-t-indigo-500">
-                <span className="text-xs font-semibold text-slate-500 uppercase">Dotación</span>
-                <div className="flex items-baseline gap-1.5 mt-2">
-                  <span className="font-mono text-3xl font-bold text-slate-900">{activeOps}</span>
+              <div className="lc-card p-3 border-t-4 border-t-indigo-500">
+                <span className="text-[11px] font-semibold text-slate-500 uppercase">Dotación</span>
+                <div className="flex items-baseline gap-1 mt-1">
+                  <span className="font-mono text-2xl font-bold text-slate-900">{activeOps}</span>
                   <span className="font-mono text-xs text-slate-500">/ {DEMO_OPERATORS.length}</span>
                 </div>
               </div>
 
-              <div className="lc-card p-4 border-t-4 border-t-amber-500">
-                <span className="text-xs font-semibold text-slate-500 uppercase">Seguridad</span>
-                <div className="flex items-center gap-1.5 mt-2">
-                  <span className="font-mono text-3xl font-bold text-slate-900">{hsePct}%</span>
-                  <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+              <div className="lc-card p-3 border-t-4 border-t-amber-500">
+                <span className="text-[11px] font-semibold text-slate-500 uppercase">Seguridad</span>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="font-mono text-2xl font-bold text-slate-900">{hsePct}%</span>
+                  <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full">
                     {hsePct === 100 ? 'Listo' : 'Pendiente'}
                   </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-              <div className="lg:col-span-2 lc-card p-4 sm:p-5 flex flex-col justify-between">
-                <div className="flex items-center justify-between mb-3">
-                  <div>
-                    <h3 className="font-display font-bold text-slate-900 text-base">Pallets por turno</h3>
-                    <p className="text-xs text-slate-500">Sincronizado con Supabase Realtime</p>
-                  </div>
-                  <span className="text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">
-                    En vivo
-                  </span>
-                </div>
-                <div className="space-y-3 py-4">
-                  <div className="flex justify-between text-xs font-semibold text-slate-700">
-                    <span>Turno actual</span>
-                    <span className="font-mono">{palletsDone} / {palletsMeta} pallets</span>
-                  </div>
-                  <div className="w-full h-9 bg-slate-100 rounded-xl overflow-hidden p-1">
-                    <div
-                      className="h-full bg-blue-600 rounded-lg transition-all duration-300"
-                      style={{ width: `${palletsPct}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="lc-card p-4 sm:p-5 flex flex-col">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-display font-bold text-slate-900 text-base">Alertas del turno</h3>
-                  <span className="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">
-                    {alerts.length}
-                  </span>
-                </div>
-                <div className="space-y-2.5 overflow-y-auto flex-1 max-h-64">
-                  {alerts.length ? (
-                    alerts.map((a) => (
-                      <div
-                        key={a.id}
-                        className="p-3 rounded-xl border border-slate-200 border-l-4 border-l-rose-500 bg-rose-50/40 flex items-start justify-between gap-2"
-                      >
-                        <p className="text-xs font-semibold text-slate-900">{a.message}</p>
-                        <button onClick={() => void resolveAlert(a.id)} className="text-xs font-semibold text-blue-700 hover:underline">
-                          Resolver
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-xs text-slate-500 py-4 text-center">Sin alertas abiertas.</p>
-                  )}
                 </div>
               </div>
             </div>
@@ -850,14 +862,14 @@ export function App() {
         )}
 
         {currentTab === 'flow' && (
-          <section className="fade-in space-y-4">
-            <div className="lc-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+          <section className="fade-in space-y-3">
+            <div className="lc-card p-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
                 {['Todos', 'Recepción', 'Picking', 'Armado', 'Despacho'].map((stage) => (
                   <button
                     key={stage}
                     onClick={() => setStageFilter(stage)}
-                    className={`stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                    className={`stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 ${
                       stageFilter === stage ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
                     }`}
                   >
@@ -865,18 +877,20 @@ export function App() {
                   </button>
                 ))}
               </div>
-              <button
-                onClick={() => setIsOrderModalOpen(true)}
-                className="lc-btn-primary px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" />
-                Nueva orden
-              </button>
+              {canEditFlow && (
+                <button
+                  onClick={() => setIsOrderModalOpen(true)}
+                  className="lc-btn-primary px-3.5 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Nueva orden
+                </button>
+              )}
             </div>
 
-            <div className="md:hidden space-y-2.5">
+            <div className="md:hidden space-y-2">
               {filteredOrders.map((o) => (
-                <div key={o.id} className="lc-card p-3.5 flex items-center justify-between gap-3">
+                <div key={o.id} className="lc-card p-3 flex items-center justify-between gap-2">
                   <div>
                     <p className="font-mono text-xs font-bold text-blue-700">{o.code}</p>
                     <p className="text-xs text-slate-600">
@@ -885,10 +899,12 @@ export function App() {
                   </div>
                   {o.stage === 'dispatch' ? (
                     <span className="text-xs font-semibold text-emerald-700">Listo</span>
-                  ) : (
-                    <button onClick={() => void advanceOrder(o.id, o.stage)} className="lc-btn-secondary px-3 text-xs font-semibold">
+                  ) : canEditFlow ? (
+                    <button onClick={() => void advanceOrder(o.id, o.stage)} className="lc-btn-secondary px-2.5 py-1 text-xs font-semibold">
                       Avanzar
                     </button>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">Lectura</span>
                   )}
                 </div>
               ))}
@@ -898,34 +914,36 @@ export function App() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
-                    <th className="py-3 px-4 font-semibold">Código</th>
-                    <th className="py-3 px-4 font-semibold">Cliente</th>
-                    <th className="py-3 px-4 font-semibold">Pallets</th>
-                    <th className="py-3 px-4 font-semibold">Etapa</th>
-                    <th className="py-3 px-4 font-semibold text-right">Acción</th>
+                    <th className="py-2.5 px-4 font-semibold">Código</th>
+                    <th className="py-2.5 px-4 font-semibold">Cliente</th>
+                    <th className="py-2.5 px-4 font-semibold">Pallets</th>
+                    <th className="py-2.5 px-4 font-semibold">Etapa</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Acción</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {filteredOrders.map((o) => (
                     <tr key={o.id}>
-                      <td className="py-3 px-4 font-mono text-xs font-bold text-blue-700">{o.code}</td>
-                      <td className="py-3 px-4 text-slate-700">Cuenta vinculada</td>
-                      <td className="py-3 px-4 font-mono text-xs">{o.pallet_count}</td>
-                      <td className="py-3 px-4">
-                        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                      <td className="py-2.5 px-4 font-mono text-xs font-bold text-blue-700">{o.code}</td>
+                      <td className="py-2.5 px-4 text-slate-700">Cuenta vinculada</td>
+                      <td className="py-2.5 px-4 font-mono text-xs">{o.pallet_count}</td>
+                      <td className="py-2.5 px-4">
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                           {STAGE_LABELS[o.stage] || o.stage}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-2.5 px-4 text-right">
                         {o.stage === 'dispatch' ? (
                           <span className="text-xs font-semibold text-emerald-700">Listo</span>
-                        ) : (
+                        ) : canEditFlow ? (
                           <button
                             onClick={() => void advanceOrder(o.id, o.stage)}
-                            className="lc-btn-secondary text-xs font-semibold px-3 py-1.5"
+                            className="lc-btn-secondary text-xs font-semibold px-3 py-1"
                           >
                             Avanzar
                           </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">Solo lectura</span>
                         )}
                       </td>
                     </tr>
@@ -937,14 +955,14 @@ export function App() {
         )}
 
         {currentTab === 'operators' && (
-          <section className="fade-in space-y-4">
-            <div className="lc-card p-4 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-medium text-slate-500 mr-1">Área:</span>
+          <section className="fade-in space-y-3">
+            <div className="lc-card p-3 flex items-center gap-1.5 overflow-x-auto">
+              <span className="text-xs font-medium text-slate-500 mr-1 shrink-0">Área:</span>
               {['Todos', 'Picking', 'Bodega', 'Despacho', 'Producción'].map((area) => (
                 <button
                   key={area}
                   onClick={() => setOperatorFilter(area)}
-                  className={`op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  className={`op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 ${
                     operatorFilter === area ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
@@ -953,18 +971,18 @@ export function App() {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
               {filteredOperators.map((op) => (
-                <div key={op.id} className="lc-card p-4 space-y-2">
-                  <div className="flex justify-between">
-                    <strong className="text-sm">{op.name}</strong>
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                      {op.status}
-                    </span>
+                <div key={op.id} className="lc-card p-3 flex items-center justify-between gap-2">
+                  <div>
+                    <strong className="text-sm block">{op.name}</strong>
+                    <p className="text-xs text-slate-500">
+                      {op.role} · {op.area}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-500">
-                    {op.role} · {op.area}
-                  </p>
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">
+                    {op.status}
+                  </span>
                 </div>
               ))}
             </div>
@@ -972,33 +990,38 @@ export function App() {
         )}
 
         {currentTab === 'safety' && (
-          <section className="fade-in grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <div className="lg:col-span-2 lc-card p-5 space-y-4">
+          <section className="fade-in grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+            <div className="lg:col-span-2 lc-card p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-display font-bold text-slate-900 text-base">Checklist previo al turno</h3>
-                  <p className="text-xs text-slate-500">Guardado local del dispositivo</p>
+                  <h3 className="font-display font-bold text-slate-900 text-sm sm:text-base">Checklist previo al turno</h3>
+                  <p className="text-xs text-slate-500">
+                    {canEditSafety ? 'Toca cada ítem para marcarlo' : 'Solo lectura para tu rol'}
+                  </p>
                 </div>
-                <span className="text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 rounded-full">
+                <span className="text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-full">
                   {hsePct}%
                 </span>
               </div>
-              <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${hsePct}%` }} />
               </div>
               <div className="space-y-2">
                 {checklist.map((c) => (
                   <label
                     key={c.id}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer"
+                    className={`flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 ${
+                      canEditSafety ? 'cursor-pointer' : 'opacity-80'
+                    }`}
                   >
                     <input
                       type="checkbox"
                       checked={c.done}
+                      disabled={!canEditSafety}
                       onChange={() => toggleChecklist(c.id)}
-                      className="w-5 h-5 accent-blue-600"
+                      className="w-4 h-4 accent-blue-600 shrink-0"
                     />
-                    <span className={`text-sm ${c.done ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                    <span className={`text-xs sm:text-sm ${c.done ? 'line-through text-slate-400' : 'text-slate-800'}`}>
                       {c.label}
                     </span>
                   </label>
@@ -1006,13 +1029,13 @@ export function App() {
               </div>
             </div>
 
-            <div className="lc-card p-5 space-y-3">
-              <h3 className="font-display font-bold text-slate-900 text-base">Procedimientos</h3>
-              <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs">
+            <div className="lc-card p-4 space-y-2.5">
+              <h3 className="font-display font-bold text-slate-900 text-sm sm:text-base">Procedimientos</h3>
+              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs">
                 <p className="font-semibold text-blue-900">Armado de pallets</p>
                 <p className="text-slate-700 mt-1">Altura máx. 1.80 m, peso máx. 900 kg, esquineros y film en base.</p>
               </div>
-              <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
+              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
                 <p className="font-semibold text-amber-900">Tránsito de grúas</p>
                 <p className="text-slate-700 mt-1">Velocidad máx. 10 km/h, bocina en cruces ciegos.</p>
               </div>
@@ -1023,63 +1046,68 @@ export function App() {
         {currentTab === 'terminal' && (
           <section className="fade-in">
             <div className="max-w-md mx-auto lc-card overflow-hidden">
-              <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
                 <div>
                   <h3 className="font-display font-bold text-sm">Terminal Operario RF</h3>
                   <p className="text-[11px] text-slate-300">Escribe directo en Supabase</p>
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
                   En línea
                 </span>
               </div>
-              <div className="p-5 space-y-4">
+              <div className="p-4 space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tipo de registro</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tipo de registro</label>
                   <select
                     value={termType}
+                    disabled={!canEditTerminal}
                     onChange={(e) => setTermType(e.target.value as 'pallet_armado' | 'picking_ok' | 'alerta')}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-sm"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm disabled:opacity-60"
                   >
                     <option value="pallet_armado">Pallet armado (+pallets)</option>
                     <option value="picking_ok">Picking validado</option>
                     <option value="alerta">Reportar problema o alerta</option>
                   </select>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Pallets</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Pallets</label>
                     <input
                       type="number"
                       min={1}
+                      disabled={!canEditTerminal}
                       value={termPallets}
                       onChange={(e) => setTermPallets(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-sm font-mono"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono disabled:opacity-60"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Detalle / Código</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Detalle / Código</label>
                     <input
                       type="text"
+                      disabled={!canEditTerminal}
                       value={termDetail}
                       onChange={(e) => setTermDetail(e.target.value)}
                       placeholder="Ej: Andén 3"
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-sm"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm disabled:opacity-60"
                     />
                   </div>
                 </div>
-                <button onClick={() => void submitTerminalAction()} className="lc-btn-primary w-full py-3 text-sm font-semibold">
-                  Enviar registro a la nube
-                </button>
-                <div className="pt-3 border-t border-slate-200">
-                  <div className="flex items-center justify-between mb-2">
+                {canEditTerminal && (
+                  <button onClick={() => void submitTerminalAction()} className="lc-btn-primary w-full py-2.5 text-sm font-semibold">
+                    Enviar registro a la nube
+                  </button>
+                )}
+                <div className="pt-2 border-t border-slate-200">
+                  <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs font-semibold text-slate-500">Últimos registros RF</span>
                     <button onClick={() => void loadCloudState(orgId)} className="text-xs text-blue-700 font-semibold">
                       Refrescar
                     </button>
                   </div>
-                  <div className="space-y-1.5 text-xs">
+                  <div className="space-y-1 text-xs">
                     {rfEvents.slice(0, 8).map((r) => (
-                      <div key={r.id} className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex justify-between">
+                      <div key={r.id} className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex justify-between">
                         <span>
                           {r.event_type} ({r.pallets} pallets)
                         </span>
@@ -1096,29 +1124,29 @@ export function App() {
         )}
 
         {currentTab === 'reports' && (
-          <section className="fade-in space-y-5">
-            <div className="lc-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <section className="fade-in space-y-3.5">
+            <div className="lc-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-bold text-slate-900 text-base">Reportes del turno</h3>
+                <h3 className="font-display font-bold text-slate-900 text-sm sm:text-base">Reportes del turno</h3>
                 <p className="text-xs text-slate-500">Exporta las órdenes reales de tu empresa</p>
               </div>
-              <button onClick={exportCSV} className="lc-btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
+              <button onClick={exportCSV} className="lc-btn-primary px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5">
                 <Download className="w-4 h-4" />
                 Exportar a Excel (CSV)
               </button>
             </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="lc-card p-5 border-t-4 border-t-blue-600">
-                <p className="text-xs font-semibold text-slate-500 uppercase">Órdenes</p>
-                <p className="font-mono text-3xl font-bold mt-1">{orders.length}</p>
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="lc-card p-3.5 border-t-4 border-t-blue-600">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase">Órdenes</p>
+                <p className="font-mono text-2xl font-bold mt-1">{orders.length}</p>
               </div>
-              <div className="lc-card p-5 border-t-4 border-t-emerald-500">
-                <p className="text-xs font-semibold text-slate-500 uppercase">Pallets RF</p>
-                <p className="font-mono text-3xl font-bold mt-1">{palletsDone}</p>
+              <div className="lc-card p-3.5 border-t-4 border-t-emerald-500">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase">Pallets RF</p>
+                <p className="font-mono text-2xl font-bold mt-1">{palletsDone}</p>
               </div>
-              <div className="lc-card p-5 border-t-4 border-t-rose-500">
-                <p className="text-xs font-semibold text-slate-500 uppercase">Alertas</p>
-                <p className="font-mono text-3xl font-bold text-rose-600 mt-1">{alerts.length}</p>
+              <div className="lc-card p-3.5 border-t-4 border-t-rose-500">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase">Alertas</p>
+                <p className="font-mono text-2xl font-bold text-rose-600 mt-1">{alerts.length}</p>
               </div>
             </div>
           </section>
@@ -1126,21 +1154,21 @@ export function App() {
       </main>
 
       {!isMenu && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-slate-950/95 border-t border-slate-800 px-2 py-1.5">
+        <nav className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-slate-950/95 border-t border-slate-800 px-2 py-1">
           <div className="max-w-md mx-auto grid grid-cols-4 gap-1 text-[11px] font-semibold">
-            <button onClick={() => setCurrentTab('menu')} className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 min-h-[44px]">
+            <button onClick={() => setCurrentTab('menu')} className="flex flex-col items-center justify-center py-1 rounded-xl text-slate-200 min-h-[42px]">
               <LayoutGrid className="w-4 h-4 mb-0.5 text-sky-400" />
               Menú
             </button>
-            <button onClick={() => setCurrentTab('dashboard')} className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 min-h-[44px]">
+            <button onClick={() => setCurrentTab('dashboard')} className="flex flex-col items-center justify-center py-1 rounded-xl text-slate-200 min-h-[42px]">
               <Activity className="w-4 h-4 mb-0.5 text-blue-400" />
               Centro
             </button>
-            <button onClick={() => setCurrentTab('flow')} className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 min-h-[44px]">
+            <button onClick={() => setCurrentTab('flow')} className="flex flex-col items-center justify-center py-1 rounded-xl text-slate-200 min-h-[42px]">
               <Workflow className="w-4 h-4 mb-0.5 text-violet-400" />
               Flujo
             </button>
-            <button onClick={() => setCurrentTab('terminal')} className="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 min-h-[44px]">
+            <button onClick={() => setCurrentTab('terminal')} className="flex flex-col items-center justify-center py-1 rounded-xl text-slate-200 min-h-[42px]">
               <Smartphone className="w-4 h-4 mb-0.5 text-emerald-400" />
               RF
             </button>
