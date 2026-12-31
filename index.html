@@ -33,8 +33,8 @@
     .lc-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
     }
     .futuristic-stage {
       min-height: 100vh;
@@ -131,20 +131,19 @@
     }
     .pc-list-row:last-child { border-bottom: 0; }
     .pc-list-row:hover { background: #f8fbff; padding-left: 24px; }
-    .lc-btn-primary { background: #2563eb; color: #fff; border: 1px solid #1d4ed8; border-radius: 10px; min-height: 44px; }
+    .lc-btn-primary { background: #2563eb; color: #fff; border: 1px solid #1d4ed8; border-radius: 10px; min-height: 40px; }
     .lc-btn-primary:hover { background: #1d4ed8; }
-    .lc-btn-secondary { background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 10px; min-height: 44px; }
+    .lc-btn-secondary { background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 10px; min-height: 40px; }
     .lc-btn-secondary:hover { background: #f8fafc; }
-    .stage-btn, .op-filter-btn { min-height: 44px; }
+    .stage-btn, .op-filter-btn { min-height: 36px; }
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
 
-  <!-- GATE DE LOGIN -->
   <section id="auth-gate" class="min-h-screen flex items-center justify-center p-4">
-    <div class="lc-card w-full max-w-md p-6 space-y-4">
+    <div class="lc-card w-full max-w-md p-5 space-y-4">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold">LC</div>
         <div>
@@ -167,26 +166,24 @@
     </div>
   </section>
 
-  <!-- APP PRINCIPAL (OCULTA HASTA AUTENTICAR) -->
   <div id="app-shell" class="hidden min-h-screen flex-col">
     <header id="top-header" class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/90">
-      <div class="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <button onclick="openMenuView()" class="flex items-center gap-2.5 text-left group shrink-0">
-            <div class="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-sm">LC</div>
+      <div class="max-w-7xl mx-auto px-4 lg:px-6 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button onclick="openMenuView()" class="flex items-center gap-2 text-left group shrink-0">
+            <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-xs">LC</div>
             <div class="leading-none">
-              <span class="font-display font-extrabold text-slate-900 text-base tracking-tight block">LogiCore</span>
+              <span class="font-display font-extrabold text-slate-900 text-sm sm:text-base tracking-tight block">LogiCore</span>
               <span id="org-badge" class="text-[10px] font-medium text-slate-500 hidden sm:block mt-0.5">Cargando...</span>
             </div>
           </button>
-          <span class="h-5 w-px bg-slate-200 hidden sm:block"></span>
-          <h1 id="page-title" class="font-display font-bold text-slate-900 text-sm sm:text-base truncate">Menú de Módulos</h1>
+          <span class="h-4 w-px bg-slate-200 hidden sm:block"></span>
+          <h1 id="page-title" class="font-display font-bold text-slate-900 text-sm truncate">Menú de Módulos</h1>
         </div>
 
         <div class="hidden md:flex items-center gap-2 text-xs">
           <span id="role-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            --
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>--
           </span>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100">
             OTIF <strong id="ticker-otif" class="font-mono">96.4%</strong>
@@ -197,12 +194,12 @@
           <span id="live-clock" class="font-mono text-[11px] text-slate-500 px-2">--:--:--</span>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <button onclick="openMenuView()" class="lc-btn-secondary px-3 py-2 text-xs font-semibold flex items-center gap-1.5">
-            <i data-lucide="layout-grid" class="w-4 h-4 text-blue-600"></i>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openMenuView()" class="lc-btn-secondary px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-blue-600"></i>
             <span>Menú</span>
           </button>
-          <button onclick="handleLogout()" class="lc-btn-secondary px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+          <button onclick="handleLogout()" class="lc-btn-secondary px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
             Salir
           </button>
         </div>
@@ -210,12 +207,11 @@
     </header>
 
     <main id="main-container" class="flex-1 w-full p-0">
-      <div id="toast" class="fixed bottom-20 lg:bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white border border-amber-400/70 px-4 py-2.5 rounded-xl text-xs font-medium shadow-xl">
+      <div id="toast" class="fixed bottom-20 lg:bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white border border-amber-400/70 px-4 py-2 rounded-xl text-xs font-medium shadow-xl">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
         <span id="toast-msg">Listo</span>
       </div>
 
-      <!-- MENÚ -->
       <section id="tab-menu" class="tab-panel fade-in">
         <div class="futuristic-stage">
           <div class="futuristic-shell">
@@ -234,7 +230,7 @@
                   <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
                   <span>Supabase Sync</span>
                 </div>
-                <p class="font-mono text-xs text-slate-400 pl-4.5">v2.0-cloud · <span id="pc-clock">--:--</span></p>
+                <p class="font-mono text-xs text-slate-400 pl-4.5">v2.1-cloud · <span id="pc-clock">--:--</span></p>
                 <button onclick="handleLogout()" class="mt-2 text-xs text-rose-300 hover:underline">Cerrar sesión</button>
               </div>
             </aside>
@@ -389,90 +385,86 @@
         </div>
       </section>
 
-      <!-- DASHBOARD -->
-      <section id="tab-dashboard" class="tab-panel hidden fade-in space-y-4 sm:space-y-5">
-        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <div class="lc-card p-4 border-t-4 border-t-blue-600">
-            <span class="text-xs font-semibold text-slate-500 uppercase">Pallets RF hoy</span>
-            <div class="flex items-baseline gap-1.5 mt-2">
-              <span id="kpi-pallets" class="font-mono text-3xl font-bold text-slate-900">0</span>
-              <span class="font-mono text-xs text-slate-500">/ <span id="kpi-meta">450</span></span>
-            </div>
-            <div class="mt-2.5 w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-              <div id="kpi-pallets-bar" class="bg-blue-600 h-full rounded-full" style="width: 0%"></div>
-            </div>
-            <p id="kpi-pallets-pct" class="text-xs text-blue-700 font-medium mt-1.5">0% del objetivo</p>
+      <section id="tab-dashboard" class="tab-panel hidden fade-in space-y-3">
+        <div class="lc-card px-3.5 py-2.5 border-l-4 border-l-rose-500">
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="font-display font-bold text-slate-900 text-sm">Alertas del turno</h3>
+            <span id="alert-count" class="text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">0</span>
           </div>
-          <div class="lc-card p-4 border-t-4 border-t-emerald-500">
-            <span class="text-xs font-semibold text-slate-500 uppercase">OTIF</span>
-            <div class="flex items-center gap-1.5 mt-2">
-              <span id="kpi-otif" class="font-mono text-3xl font-bold text-slate-900">96.4%</span>
-              <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Meta 95%</span>
-            </div>
-          </div>
-          <div class="lc-card p-4 border-t-4 border-t-indigo-500">
-            <span class="text-xs font-semibold text-slate-500 uppercase">Dotación</span>
-            <div class="flex items-baseline gap-1.5 mt-2">
-              <span id="kpi-active-ops" class="font-mono text-3xl font-bold text-slate-900">6</span>
-              <span class="font-mono text-xs text-slate-500">/ <span id="kpi-total-ops">8</span></span>
-            </div>
-          </div>
-          <div class="lc-card p-4 border-t-4 border-t-amber-500">
-            <span class="text-xs font-semibold text-slate-500 uppercase">Seguridad</span>
-            <div class="flex items-center gap-1.5 mt-2">
-              <span id="kpi-hse" class="font-mono text-3xl font-bold text-slate-900">60%</span>
-              <span id="kpi-hse-status" class="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Pendiente</span>
-            </div>
-          </div>
+          <div id="alerts-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-          <div class="lg:col-span-2 lc-card p-4 sm:p-5">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="font-display font-bold text-slate-900 text-base">Pallets por hora</h3>
-                <p class="text-xs text-slate-500">Sincronizado con Supabase Realtime</p>
-              </div>
-              <span class="text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">En vivo</span>
+        <div class="lc-card px-3.5 py-3">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h3 class="font-display font-bold text-slate-900 text-sm">Pallets por hora</h3>
+              <p class="text-[11px] text-slate-500">Sincronizado con Supabase Realtime</p>
             </div>
-            <div class="h-56"><canvas id="productivityChart"></canvas></div>
+            <span class="text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">En vivo</span>
           </div>
+          <div class="h-44 sm:h-52"><canvas id="productivityChart"></canvas></div>
+        </div>
 
-          <div class="lc-card p-4 sm:p-5 flex flex-col">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-display font-bold text-slate-900 text-base">Alertas del turno</h3>
-              <span id="alert-count" class="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">0</span>
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+          <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-blue-600">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase">Pallets RF hoy</span>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span id="kpi-pallets" class="font-mono text-xl font-bold text-slate-900">0</span>
+              <span class="font-mono text-[11px] text-slate-500">/ <span id="kpi-meta">450</span></span>
             </div>
-            <div id="alerts-list" class="space-y-2.5 overflow-y-auto flex-1 max-h-64"></div>
+            <div class="mt-1.5 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+              <div id="kpi-pallets-bar" class="bg-blue-600 h-full rounded-full" style="width: 0%"></div>
+            </div>
+            <p id="kpi-pallets-pct" class="text-[10px] text-blue-700 font-medium mt-1">0% del objetivo</p>
+          </div>
+          <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-emerald-500">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase">OTIF</span>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span id="kpi-otif" class="font-mono text-xl font-bold text-slate-900">96.4%</span>
+              <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">95%</span>
+            </div>
+          </div>
+          <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-indigo-500">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase">Dotación</span>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span id="kpi-active-ops" class="font-mono text-xl font-bold text-slate-900">6</span>
+              <span class="font-mono text-[11px] text-slate-500">/ <span id="kpi-total-ops">8</span></span>
+            </div>
+          </div>
+          <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-amber-500">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase">Seguridad</span>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span id="kpi-hse" class="font-mono text-xl font-bold text-slate-900">60%</span>
+              <span id="kpi-hse-status" class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full">Pendiente</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- FLUJO -->
-      <section id="tab-flow" class="tab-panel hidden fade-in space-y-4">
-        <div class="lc-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="setStageFilter('Todos')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white">Todos</button>
-            <button onclick="setStageFilter('Recepción')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Recepción</button>
-            <button onclick="setStageFilter('Picking')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Picking</button>
-            <button onclick="setStageFilter('Armado')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Armado</button>
-            <button onclick="setStageFilter('Despacho')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Despacho</button>
+      <section id="tab-flow" class="tab-panel hidden fade-in space-y-2.5">
+        <div class="lc-card px-3 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1">
+            <button onclick="setStageFilter('Todos')" class="stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white">Todos</button>
+            <button onclick="setStageFilter('Recepción')" class="stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Recepción</button>
+            <button onclick="setStageFilter('Picking')" class="stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Picking</button>
+            <button onclick="setStageFilter('Armado')" class="stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Armado</button>
+            <button onclick="setStageFilter('Despacho')" class="stage-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Despacho</button>
           </div>
-          <button onclick="openNewOrderModal()" class="lc-btn-primary px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5">
-            <i data-lucide="plus" class="w-4 h-4"></i>Nueva orden
+          <button onclick="openNewOrderModal()" class="lc-btn-primary px-3 py-1.5 text-xs font-semibold flex items-center justify-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>Nueva orden
           </button>
         </div>
 
-        <div id="orders-mobile-list" class="md:hidden space-y-2.5"></div>
+        <div id="orders-mobile-list" class="md:hidden space-y-2"></div>
         <div class="hidden md:block lc-card overflow-hidden">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
-                <th class="py-3 px-4 font-semibold">Código</th>
-                <th class="py-3 px-4 font-semibold">Cliente</th>
-                <th class="py-3 px-4 font-semibold">Pallets</th>
-                <th class="py-3 px-4 font-semibold">Etapa</th>
-                <th class="py-3 px-4 font-semibold text-right">Acción</th>
+                <th class="py-2.5 px-3.5 font-semibold">Código</th>
+                <th class="py-2.5 px-3.5 font-semibold">Cliente</th>
+                <th class="py-2.5 px-3.5 font-semibold">Pallets</th>
+                <th class="py-2.5 px-3.5 font-semibold">Etapa</th>
+                <th class="py-2.5 px-3.5 font-semibold text-right">Acción</th>
               </tr>
             </thead>
             <tbody id="orders-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -480,109 +472,139 @@
         </div>
       </section>
 
-      <!-- OPERARIOS -->
-      <section id="tab-operators" class="tab-panel hidden fade-in space-y-4">
-        <div class="lc-card p-4 flex flex-wrap items-center gap-1.5">
+      <section id="tab-operators" class="tab-panel hidden fade-in space-y-2.5">
+        <div class="lc-card px-3 py-2 flex flex-wrap items-center gap-1">
           <span class="text-xs font-medium text-slate-500 mr-1">Área:</span>
-          <button onclick="filterOperators('Todos')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white">Todos</button>
-          <button onclick="filterOperators('Picking')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Picking</button>
-          <button onclick="filterOperators('Bodega')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Bodega</button>
-          <button onclick="filterOperators('Despacho')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Despacho</button>
-          <button onclick="filterOperators('Producción')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Producción</button>
+          <button onclick="filterOperators('Todos')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white">Todos</button>
+          <button onclick="filterOperators('Picking')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Picking</button>
+          <button onclick="filterOperators('Bodega')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Bodega</button>
+          <button onclick="filterOperators('Despacho')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Despacho</button>
+          <button onclick="filterOperators('Producción')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Producción</button>
         </div>
-        <div id="operators-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        <div id="operators-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
       </section>
 
-      <!-- SEGURIDAD -->
-      <section id="tab-safety" class="tab-panel hidden fade-in grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="lg:col-span-2 lc-card p-5 space-y-4">
+      <section id="tab-safety" class="tab-panel hidden fade-in grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div class="lg:col-span-2 lc-card px-4 py-3 space-y-2.5">
           <div class="flex items-center justify-between">
-            <div><h3 class="font-display font-bold text-slate-900 text-base">Checklist previo al turno</h3><p class="text-xs text-slate-500">Guardado local del dispositivo</p></div>
-            <span id="hse-badge" class="text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 rounded-full">60%</span>
+            <div><h3 class="font-display font-bold text-slate-900 text-sm">Checklist previo al turno</h3><p class="text-[11px] text-slate-500">Guardado local del dispositivo</p></div>
+            <span id="hse-badge" class="text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full">60%</span>
           </div>
-          <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
             <div id="hse-bar" class="bg-emerald-500 h-full rounded-full" style="width: 60%"></div>
           </div>
-          <div id="checklist-items" class="space-y-2"></div>
+          <div id="checklist-items" class="space-y-1.5"></div>
         </div>
-        <div class="lc-card p-5 space-y-3">
-          <h3 class="font-display font-bold text-slate-900 text-base">Procedimientos</h3>
-          <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs">
+        <div class="lc-card px-4 py-3 space-y-2">
+          <h3 class="font-display font-bold text-slate-900 text-sm">Procedimientos</h3>
+          <div class="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200 text-xs">
             <p class="font-semibold text-blue-900">Armado de pallets</p>
-            <p class="text-slate-700 mt-1">Altura máx. 1.80 m, peso máx. 900 kg, esquineros y film en base.</p>
+            <p class="text-slate-700 mt-0.5">Altura máx. 1.80 m, peso máx. 900 kg, esquineros y film en base.</p>
           </div>
-          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
+          <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs">
             <p class="font-semibold text-amber-900">Tránsito de grúas</p>
-            <p class="text-slate-700 mt-1">Velocidad máx. 10 km/h, bocina en cruces ciegos.</p>
+            <p class="text-slate-700 mt-0.5">Velocidad máx. 10 km/h, bocina en cruces ciegos.</p>
           </div>
         </div>
       </section>
 
-      <!-- TERMINAL RF -->
       <section id="tab-terminal" class="tab-panel hidden fade-in">
         <div class="max-w-md mx-auto lc-card overflow-hidden">
-          <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
             <div><h3 class="font-display font-bold text-sm">Terminal Operario RF</h3><p class="text-[11px] text-slate-300">Escribe directo en Supabase</p></div>
-            <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">En línea</span>
+            <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">En línea</span>
           </div>
-          <div class="p-5 space-y-4">
+          <div class="p-4 space-y-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tipo de registro</label>
-              <select id="term-type" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-sm">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de registro</label>
+              <select id="term-type" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
                 <option value="pallet_armado">Pallet armado (+pallets)</option>
                 <option value="picking_ok">Picking validado</option>
                 <option value="alerta">Reportar problema o alerta</option>
               </select>
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pallets</label>
-                <input id="term-pallets" type="number" min="1" value="1" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-sm font-mono" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Pallets</label>
+                <input id="term-pallets" type="number" min="1" value="1" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Detalle / Código</label>
-                <input id="term-detail" type="text" placeholder="Ej: Andén 3" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-sm" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Detalle / Código</label>
+                <input id="term-detail" type="text" placeholder="Ej: Andén 3" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               </div>
             </div>
-            <button onclick="submitTerminalAction()" class="lc-btn-primary w-full py-3 text-sm font-semibold">Enviar registro a la nube</button>
-            <div class="pt-3 border-t border-slate-200">
-              <div class="flex items-center justify-between mb-2">
+            <button onclick="submitTerminalAction()" class="lc-btn-primary w-full py-2 text-sm font-semibold">Enviar registro a la nube</button>
+            <div class="pt-2 border-t border-slate-200">
+              <div class="flex items-center justify-between mb-1.5">
                 <span class="text-xs font-semibold text-slate-500">Últimos registros RF</span>
                 <button onclick="loadCloudState()" class="text-xs text-blue-700 font-semibold">Refrescar</button>
               </div>
-              <div id="terminal-log" class="space-y-1.5 text-xs"></div>
+              <div id="terminal-log" class="space-y-1 text-xs"></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- REPORTES -->
-      <section id="tab-reports" class="tab-panel hidden fade-in space-y-5">
-        <div class="lc-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div><h3 class="font-display font-bold text-slate-900 text-base">Reportes del turno</h3><p class="text-xs text-slate-500">Exporta las órdenes reales de tu empresa</p></div>
-          <button onclick="exportCSV()" class="lc-btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
-            <i data-lucide="download" class="w-4 h-4"></i>Exportar a Excel (CSV)
+      <section id="tab-reports" class="tab-panel hidden fade-in space-y-3">
+        <div class="lc-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div><h3 class="font-display font-bold text-slate-900 text-sm">Reportes del turno</h3><p class="text-xs text-slate-500">Exporta las órdenes reales de tu empresa</p></div>
+          <button onclick="exportCSV()" class="lc-btn-primary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>Exportar a Excel (CSV)
           </button>
         </div>
-        <div class="grid grid-cols-3 gap-4">
-          <div class="lc-card p-5 border-t-4 border-t-blue-600"><p class="text-xs font-semibold text-slate-500 uppercase">Órdenes</p><p id="rep-orders" class="font-mono text-3xl font-bold mt-1">0</p></div>
-          <div class="lc-card p-5 border-t-4 border-t-emerald-500"><p class="text-xs font-semibold text-slate-500 uppercase">Pallets RF</p><p id="rep-pallets" class="font-mono text-3xl font-bold mt-1">0</p></div>
-          <div class="lc-card p-5 border-t-4 border-t-rose-500"><p class="text-xs font-semibold text-slate-500 uppercase">Alertas</p><p id="rep-alerts" class="font-mono text-3xl font-bold text-rose-600 mt-1">0</p></div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-blue-600"><p class="text-[10px] font-semibold text-slate-500 uppercase">Órdenes</p><p id="rep-orders" class="font-mono text-2xl font-bold mt-0.5">0</p></div>
+          <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-emerald-500"><p class="text-[10px] font-semibold text-slate-500 uppercase">Pallets RF</p><p id="rep-pallets" class="font-mono text-2xl font-bold mt-0.5">0</p></div>
+          <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-rose-500"><p class="text-[10px] font-semibold text-slate-500 uppercase">Alertas</p><p id="rep-alerts" class="font-mono text-2xl font-bold text-rose-600 mt-0.5">0</p></div>
         </div>
       </section>
     </main>
 
-    <nav id="mobile-dock" class="fixed bottom-0 inset-x-0 z-30 hidden lg:hidden bg-slate-950/95 border-t border-slate-800 px-2 py-1.5">
-      <div class="max-w-md mx-auto grid grid-cols-4 gap-1 text-[11px] font-semibold">
-        <button onclick="openMenuView()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 min-h-[44px]"><i data-lucide="layout-grid" class="w-4 h-4 mb-0.5 text-sky-400"></i>Menú</button>
-        <button onclick="switchTab('dashboard')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 min-h-[44px]"><i data-lucide="activity" class="w-4 h-4 mb-0.5 text-blue-400"></i>Centro</button>
-        <button onclick="switchTab('flow')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 min-h-[44px]"><i data-lucide="workflow" class="w-4 h-4 mb-0.5 text-violet-400"></i>Flujo</button>
-        <button onclick="switchTab('terminal')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 min-h-[44px]"><i data-lucide="smartphone" class="w-4 h-4 mb-0.5 text-emerald-400"></i>RF</button>
+    <div id="bottom-menu-sheet" class="fixed inset-x-0 bottom-14 z-40 hidden lg:hidden px-3">
+      <div class="max-w-md mx-auto rounded-3xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-2xl p-3 space-y-2 fade-in">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-display font-extrabold text-slate-900">Módulos</span>
+          <button onclick="toggleBottomMenu(false)" class="text-xs text-slate-500 hover:text-slate-900 px-2 py-0.5">Cerrar</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="selectSheetTab('dashboard')" class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-left">
+            <span class="w-8 h-8 rounded-xl tone-blue flex items-center justify-center shrink-0"><i data-lucide="layout-grid" class="w-4 h-4"></i></span>
+            <div class="leading-tight"><p class="text-xs font-bold text-slate-900">Centro</p><p class="text-[10px] text-slate-500">KPIs y alertas</p></div>
+          </button>
+          <button onclick="selectSheetTab('flow')" class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-purple-50 border border-slate-200/80 text-left">
+            <span class="w-8 h-8 rounded-xl tone-purple flex items-center justify-center shrink-0"><i data-lucide="workflow" class="w-4 h-4"></i></span>
+            <div class="leading-tight"><p class="text-xs font-bold text-slate-900">Flujo</p><p class="text-[10px] text-slate-500">Órdenes</p></div>
+          </button>
+          <button onclick="selectSheetTab('operators')" class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 text-left">
+            <span class="w-8 h-8 rounded-xl tone-green flex items-center justify-center shrink-0"><i data-lucide="users" class="w-4 h-4"></i></span>
+            <div class="leading-tight"><p class="text-xs font-bold text-slate-900">Operarios</p><p class="text-[10px] text-slate-500">Dotación</p></div>
+          </button>
+          <button onclick="selectSheetTab('safety')" class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200/80 text-left">
+            <span class="w-8 h-8 rounded-xl tone-amber flex items-center justify-center shrink-0"><i data-lucide="shield-check" class="w-4 h-4"></i></span>
+            <div class="leading-tight"><p class="text-xs font-bold text-slate-900">Seguridad</p><p class="text-[10px] text-slate-500">Checklist</p></div>
+          </button>
+          <button onclick="selectSheetTab('terminal')" class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-left">
+            <span class="w-8 h-8 rounded-xl tone-slate flex items-center justify-center shrink-0"><i data-lucide="smartphone" class="w-4 h-4"></i></span>
+            <div class="leading-tight"><p class="text-xs font-bold text-slate-900">Terminal</p><p class="text-[10px] text-slate-500">Registro RF</p></div>
+          </button>
+          <button onclick="selectSheetTab('reports')" class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50 border border-slate-200/80 text-left">
+            <span class="w-8 h-8 rounded-xl tone-teal flex items-center justify-center shrink-0"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i></span>
+            <div class="leading-tight"><p class="text-xs font-bold text-slate-900">Reportes</p><p class="text-[10px] text-slate-500">Exportar CSV</p></div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <nav id="mobile-dock" class="fixed bottom-0 inset-x-0 z-30 hidden lg:hidden bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-3 py-1.5">
+      <div class="max-w-md mx-auto">
+        <button onclick="toggleBottomMenu()" class="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10 min-h-[42px]">
+          <i data-lucide="chevron-up" class="w-4 h-4 text-sky-400"></i>
+          <span>Menú</span>
+        </button>
       </div>
     </nav>
   </div>
 
-  <!-- MODAL NUEVA ORDEN -->
   <div id="order-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
     <div class="lc-card w-full max-w-md overflow-hidden shadow-2xl">
       <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
@@ -690,6 +712,19 @@
       setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 2400);
     }
 
+    function toggleBottomMenu(forceState) {
+      const sheet = document.getElementById('bottom-menu-sheet');
+      if (!sheet) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : sheet.classList.contains('hidden');
+      sheet.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) lucide.createIcons();
+    }
+
+    function selectSheetTab(tabId) {
+      toggleBottomMenu(false);
+      switchTab(tabId);
+    }
+
     async function handleLogin() {
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
@@ -772,7 +807,8 @@
       const isMenu = tabId === 'menu';
       header.classList.toggle('hidden', isMenu);
       if (dock) dock.classList.toggle('hidden', isMenu);
-      main.className = isMenu ? 'flex-1 w-full p-0' : 'flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 pb-24 lg:pb-6';
+      if (isMenu) toggleBottomMenu(false);
+      main.className = isMenu ? 'flex-1 w-full p-0' : 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-6';
     }
 
     function openMenuView() { switchTab('menu'); }
@@ -831,12 +867,12 @@
 
       document.getElementById('alerts-list').innerHTML = cloudState.alerts.length
         ? cloudState.alerts.map(a => `
-            <div class="p-3 rounded-xl border border-slate-200 border-l-4 border-l-rose-500 bg-rose-50/40 flex items-start justify-between gap-2">
-              <div><p class="text-xs font-semibold text-slate-900">${a.title}</p></div>
-              <button onclick="resolveAlert('${a.id}')" class="text-xs font-semibold text-blue-700 hover:underline">Resolver</button>
+            <div class="px-3 py-2 rounded-lg border border-slate-200 bg-rose-50/40 flex items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-900 truncate">${a.title}</p>
+              <button onclick="resolveAlert('${a.id}')" class="text-[11px] font-semibold text-blue-700 hover:underline shrink-0">Resolver</button>
             </div>
           `).join('')
-        : '<p class="text-xs text-slate-500 py-4 text-center">Sin alertas abiertas.</p>';
+        : '<p class="text-xs text-slate-500 py-1.5 text-center">Sin alertas abiertas.</p>';
 
       const filteredOrders = cloudState.stageFilter === 'Todos'
         ? cloudState.orders
@@ -847,39 +883,39 @@
         const isFinal = o.stage === 'dispatch';
         return `
           <tr>
-            <td class="py-3 px-4 font-mono text-xs font-bold text-blue-700">${o.code}</td>
-            <td class="py-3 px-4 text-slate-700">Cuenta vinculada</td>
-            <td class="py-3 px-4 font-mono text-xs">${o.pallet_count}</td>
-            <td class="py-3 px-4"><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">${label}</span></td>
-            <td class="py-3 px-4 text-right">${isFinal ? '<span class="text-xs font-semibold text-emerald-700">Listo</span>' : `<button onclick="advanceOrder('${o.id}','${o.stage}')" class="lc-btn-secondary text-xs font-semibold px-3 py-1.5">Avanzar</button>`}</td>
+            <td class="py-2.5 px-3.5 font-mono text-xs font-bold text-blue-700">${o.code}</td>
+            <td class="py-2.5 px-3.5 text-slate-700">Cuenta vinculada</td>
+            <td class="py-2.5 px-3.5 font-mono text-xs">${o.pallet_count}</td>
+            <td class="py-2.5 px-3.5"><span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">${label}</span></td>
+            <td class="py-2.5 px-3.5 text-right">${isFinal ? '<span class="text-xs font-semibold text-emerald-700">Listo</span>' : `<button onclick="advanceOrder('${o.id}','${o.stage}')" class="lc-btn-secondary text-xs font-semibold px-2.5 py-1">Avanzar</button>`}</td>
           </tr>
         `;
       }).join('');
 
       document.getElementById('orders-mobile-list').innerHTML = filteredOrders.map(o => `
-        <div class="lc-card p-3.5 flex items-center justify-between gap-3">
+        <div class="lc-card px-3.5 py-2.5 flex items-center justify-between gap-3">
           <div><p class="font-mono text-xs font-bold text-blue-700">${o.code}</p><p class="text-xs text-slate-600">${STAGE_LABELS[o.stage] || o.stage} · ${o.pallet_count} pallets</p></div>
-          ${o.stage === 'dispatch' ? '<span class="text-xs font-semibold text-emerald-700">Listo</span>' : `<button onclick="advanceOrder('${o.id}','${o.stage}')" class="lc-btn-secondary px-3 text-xs font-semibold">Avanzar</button>`}
+          ${o.stage === 'dispatch' ? '<span class="text-xs font-semibold text-emerald-700">Listo</span>' : `<button onclick="advanceOrder('${o.id}','${o.stage}')" class="lc-btn-secondary px-2.5 py-1 text-xs font-semibold">Avanzar</button>`}
         </div>
       `).join('');
 
       const ops = cloudState.operatorFilter === 'Todos' ? cloudState.operators : cloudState.operators.filter(o => o.area === cloudState.operatorFilter);
       document.getElementById('operators-grid').innerHTML = ops.map(op => `
-        <div class="lc-card p-4 space-y-2">
-          <div class="flex justify-between"><strong class="text-sm">${op.name}</strong><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${op.status}</span></div>
+        <div class="lc-card px-3.5 py-2.5 space-y-1">
+          <div class="flex justify-between items-center"><strong class="text-xs sm:text-sm">${op.name}</strong><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${op.status}</span></div>
           <p class="text-xs text-slate-500">${op.role} · ${op.area}</p>
         </div>
       `).join('');
 
       document.getElementById('checklist-items').innerHTML = cloudState.checklist.map(c => `
-        <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-          <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleChecklist(${c.id})" class="w-5 h-5 accent-blue-600" />
-          <span class="text-sm ${c.done ? 'line-through text-slate-400' : 'text-slate-800'}">${c.label}</span>
+        <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleChecklist(${c.id})" class="w-4 h-4 accent-blue-600" />
+          <span class="text-xs sm:text-sm ${c.done ? 'line-through text-slate-400' : 'text-slate-800'}">${c.label}</span>
         </label>
       `).join('');
 
       document.getElementById('terminal-log').innerHTML = cloudState.rfEvents.slice(0, 8).map(r => `
-        <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex justify-between">
+        <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex justify-between">
           <span>${r.event_type} (${r.pallets} pallets)</span>
           <span class="text-slate-400">${new Date(r.created_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
