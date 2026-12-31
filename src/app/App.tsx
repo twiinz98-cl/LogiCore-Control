@@ -53,12 +53,11 @@ interface AlertRow {
   created_at: string;
 }
 
-interface OperatorItem {
-  id: number;
-  name: string;
+interface OperatorRow {
+  id: string;
+  full_name: string | null;
   role: string;
-  area: string;
-  status: string;
+  org_id: string;
 }
 
 interface ChecklistItem {
@@ -76,16 +75,11 @@ const STAGE_LABELS: Record<string, string> = {
   dispatch: 'Despacho',
 };
 
-const DEMO_OPERATORS: OperatorItem[] = [
-  { id: 1, name: 'Carlos Muñoz', role: 'Grúa Horquilla', area: 'Bodega', status: 'Activo' },
-  { id: 2, name: 'Andrea Soto', role: 'Picker Senior', area: 'Picking', status: 'Activo' },
-  { id: 3, name: 'Felipe Reyes', role: 'Recepción', area: 'Bodega', status: 'Activo' },
-  { id: 4, name: 'Daniela Vera', role: 'Despacho', area: 'Despacho', status: 'Activo' },
-  { id: 5, name: 'Jorge Paredes', role: 'Producción', area: 'Producción', status: 'Colación' },
-  { id: 6, name: 'Matías Silva', role: 'Picker', area: 'Picking', status: 'Activo' },
-  { id: 7, name: 'Camila Rojas', role: 'Producción', area: 'Producción', status: 'Activo' },
-  { id: 8, name: 'Luis Herrera', role: 'Despacho', area: 'Despacho', status: 'Ausente' },
-];
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Administrador',
+  supervisor: 'Supervisor',
+  operator: 'Operario',
+};
 
 const DEFAULT_CHECKLIST: ChecklistItem[] = [
   { id: 1, label: 'EPP completo (casco, calzado y chaleco reflectante)', done: true },
@@ -136,10 +130,11 @@ export function App() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [rfEvents, setRfEvents] = useState<RfEventRow[]>([]);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
+  const [operators, setOperators] = useState<OperatorRow[]>([]);
   const [checklist, setChecklist] = useState<ChecklistItem[]>(loadInitialChecklist);
 
   const [stageFilter, setStageFilter] = useState('Todos');
-  const [operatorFilter, setOperatorFilter] = useState('Todos');
+  const [roleFilter, setRoleFilter] = useState('Todos');
 
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [newCode, setNewCode] = useState('');
@@ -175,7 +170,7 @@ export function App() {
   }, []);
 
   const loadCloudState = useCallback(async (orgId: string) => {
-    const [ordersRes, rfRes, alertsRes] = await Promise.all([
+    const [ordersRes, rfRes, alertsRes, profilesRes] = await Promise.all([
       supabase
         .from('orders')
         .select('id, code, stage, pallet_count, updated_at')
@@ -195,11 +190,17 @@ export function App() {
         .eq('resolved', false)
         .order('created_at', { ascending: false })
         .limit(20),
+      supabase
+        .from('profiles')
+        .select('id, full_name, role, org_id')
+        .eq('org_id', orgId)
+        .order('full_name', { ascending: true }),
     ]);
 
     if (!ordersRes.error) setOrders(ordersRes.data || []);
     if (!rfRes.error) setRfEvents(rfRes.data || []);
     if (!alertsRes.error) setAlerts(alertsRes.data || []);
+    if (!profilesRes.error) setOperators(profilesRes.data || []);
   }, []);
 
   const bootSession = useCallback(
@@ -263,6 +264,11 @@ export function App() {
         { event: '*', schema: 'public', table: 'alerts', filter: `org_id=eq.${profile.org_id}` },
         () => void loadCloudState(profile.org_id)
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles', filter: `org_id=eq.${profile.org_id}` },
+        () => void loadCloudState(profile.org_id)
+      )
       .subscribe();
 
     return () => {
@@ -293,6 +299,7 @@ export function App() {
     setOrders([]);
     setRfEvents([]);
     setAlerts([]);
+    setOperators([]);
     setCurrentTab('menu');
   };
 
@@ -300,7 +307,10 @@ export function App() {
     () => rfEvents.reduce((acc, r) => acc + (Number(r.pallets) || 0), 0),
     [rfEvents]
   );
-  const activeOps = useMemo(() => DEMO_OPERATORS.filter((o) => o.status === 'Activo').length, []);
+  const activeOps = useMemo(
+    () => operators.filter((o) => o.role === 'operator').length,
+    [operators]
+  );
   const hsePct = useMemo(() => {
     if (!checklist.length) return 0;
     const done = checklist.filter((c) => c.done).length;
@@ -318,10 +328,10 @@ export function App() {
 
   const filteredOperators = useMemo(
     () =>
-      operatorFilter === 'Todos'
-        ? DEMO_OPERATORS
-        : DEMO_OPERATORS.filter((o) => o.area === operatorFilter),
-    [operatorFilter]
+      roleFilter === 'Todos'
+        ? operators
+        : operators.filter((o) => o.role === roleFilter),
+    [operators, roleFilter]
   );
 
   const toggleChecklist = (id: number) => {
@@ -689,7 +699,7 @@ export function App() {
                 <button onClick={() => setCurrentTab('operators')} className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between">
                   <div className="flex items-start justify-between gap-1.5">
                     <span className="lc-icon-box tone-green !w-9 !h-9"><Users className="w-4 h-4" /></span>
-                    <span className="lc-metric-pill !text-[10px]">{activeOps}/{DEMO_OPERATORS.length}</span>
+                    <span className="lc-metric-pill !text-[10px]">{activeOps}/{operators.length}</span>
                   </div>
                   <div className="flex items-end justify-between gap-1">
                     <div className="min-w-0">
@@ -837,10 +847,10 @@ export function App() {
               </div>
 
               <div className="lc-card p-3 border-t-4 border-t-indigo-500">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase">Dotación</span>
+                <span className="text-[11px] font-semibold text-slate-500 uppercase">Operarios</span>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="font-mono text-2xl font-bold text-slate-900">{activeOps}</span>
-                  <span className="font-mono text-xs text-slate-500">/ {DEMO_OPERATORS.length}</span>
+                  <span className="font-mono text-xs text-slate-500">/ {operators.length}</span>
                 </div>
               </div>
 
@@ -953,34 +963,45 @@ export function App() {
         {currentTab === 'operators' && (
           <section className="fade-in space-y-3">
             <div className="lc-card p-3 flex items-center gap-1.5 overflow-x-auto">
-              <span className="text-xs font-medium text-slate-500 mr-1 shrink-0">Área:</span>
-              {['Todos', 'Picking', 'Bodega', 'Despacho', 'Producción'].map((area) => (
+              <span className="text-xs font-medium text-slate-500 mr-1 shrink-0">Rol:</span>
+              {[
+                { key: 'Todos', label: 'Todos' },
+                { key: 'operator', label: 'Operarios' },
+                { key: 'supervisor', label: 'Supervisores' },
+                { key: 'admin', label: 'Admins' },
+              ].map((item) => (
                 <button
-                  key={area}
-                  onClick={() => setOperatorFilter(area)}
+                  key={item.key}
+                  onClick={() => setRoleFilter(item.key)}
                   className={`op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 ${
-                    operatorFilter === area ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+                    roleFilter === item.key ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  {area}
+                  {item.label}
                 </button>
               ))}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-              {filteredOperators.map((op) => (
-                <div key={op.id} className="lc-card p-3 flex items-center justify-between gap-2">
-                  <div>
-                    <strong className="text-sm block">{op.name}</strong>
-                    <p className="text-xs text-slate-500">
-                      {op.role} · {op.area}
-                    </p>
+              {filteredOperators.length ? (
+                filteredOperators.map((op) => (
+                  <div key={op.id} className="lc-card p-3 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <strong className="text-sm block truncate">
+                        {op.full_name || 'Usuario sin nombre'}
+                      </strong>
+                      <p className="text-xs text-slate-500 font-mono truncate">{op.id}</p>
+                    </div>
+                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">
+                      {ROLE_LABELS[op.role] || op.role}
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">
-                    {op.status}
-                  </span>
+                ))
+              ) : (
+                <div className="lc-card p-4 text-xs text-slate-500 col-span-full text-center">
+                  No hay perfiles registrados en esta organización.
                 </div>
-              ))}
+              )}
             </div>
           </section>
         )}

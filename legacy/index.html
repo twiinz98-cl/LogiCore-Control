@@ -334,7 +334,7 @@
                 <button onclick="switchTab('operators')" class="futuristic-tile p-4 text-left flex flex-col justify-between min-h-[144px]">
                   <div class="flex items-start justify-between gap-2">
                     <span class="lc-icon-box tone-green"><i data-lucide="users" class="w-6 h-6"></i></span>
-                    <span id="tile-ops" class="lc-metric-pill">6/8</span>
+                    <span id="tile-ops" class="lc-metric-pill">0/0</span>
                   </div>
                   <div class="mt-4 flex items-end justify-between">
                     <div><h4 class="font-display font-bold text-slate-900 text-sm">Operarios</h4><p class="text-xs text-slate-500">Dotación</p></div>
@@ -427,8 +427,8 @@
           <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-indigo-500">
             <span class="text-[10px] font-semibold text-slate-500 uppercase">Dotación</span>
             <div class="flex items-baseline gap-1 mt-1">
-              <span id="kpi-active-ops" class="font-mono text-xl font-bold text-slate-900">6</span>
-              <span class="font-mono text-[11px] text-slate-500">/ <span id="kpi-total-ops">8</span></span>
+              <span id="kpi-active-ops" class="font-mono text-xl font-bold text-slate-900">0</span>
+              <span class="font-mono text-[11px] text-slate-500">/ <span id="kpi-total-ops">0</span></span>
             </div>
           </div>
           <div class="lc-card px-3.5 py-2.5 border-t-2 border-t-amber-500">
@@ -474,12 +474,11 @@
 
       <section id="tab-operators" class="tab-panel hidden fade-in space-y-2.5">
         <div class="lc-card px-3 py-2 flex flex-wrap items-center gap-1">
-          <span class="text-xs font-medium text-slate-500 mr-1">Área:</span>
+          <span class="text-xs font-medium text-slate-500 mr-1">Rol:</span>
           <button onclick="filterOperators('Todos')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white">Todos</button>
-          <button onclick="filterOperators('Picking')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Picking</button>
-          <button onclick="filterOperators('Bodega')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Bodega</button>
-          <button onclick="filterOperators('Despacho')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Despacho</button>
-          <button onclick="filterOperators('Producción')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Producción</button>
+          <button onclick="filterOperators('operator')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Operarios</button>
+          <button onclick="filterOperators('supervisor')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Supervisores</button>
+          <button onclick="filterOperators('admin')" class="op-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Admins</button>
         </div>
         <div id="operators-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
       </section>
@@ -655,17 +654,11 @@
       armado: 'Armado',
       dispatch: 'Despacho'
     };
-
-    const DEMO_OPERATORS = [
-      { id: 1, name: 'Carlos Muñoz', role: 'Grúa Horquilla', area: 'Bodega', status: 'Activo', rate: 28, skills: ['Grúa', 'RF'] },
-      { id: 2, name: 'Andrea Soto', role: 'Picker Senior', area: 'Picking', status: 'Activo', rate: 34, skills: ['RF', 'Transpaleta'] },
-      { id: 3, name: 'Felipe Reyes', role: 'Recepción', area: 'Bodega', status: 'Activo', rate: 25, skills: ['Guías'] },
-      { id: 4, name: 'Daniela Vera', role: 'Despacho', area: 'Despacho', status: 'Activo', rate: 31, skills: ['WMS', 'Cubicaje'] },
-      { id: 5, name: 'Jorge Paredes', role: 'Producción', area: 'Producción', status: 'Colación', rate: 22, skills: ['Embalaje'] },
-      { id: 6, name: 'Matías Silva', role: 'Picker', area: 'Picking', status: 'Activo', rate: 29, skills: ['RF'] },
-      { id: 7, name: 'Camila Rojas', role: 'Producción', area: 'Producción', status: 'Activo', rate: 30, skills: ['Pallets'] },
-      { id: 8, name: 'Luis Herrera', role: 'Despacho', area: 'Despacho', status: 'Ausente', rate: 0, skills: ['Grúa'] }
-    ];
+    const ROLE_LABELS = {
+      admin: 'Administrador',
+      supervisor: 'Supervisor',
+      operator: 'Operario'
+    };
 
     let sessionUser = null;
     let profile = null;
@@ -681,7 +674,7 @@
       orders: [],
       rfEvents: [],
       alerts: [],
-      operators: DEMO_OPERATORS,
+      operators: [],
       checklist: (() => {
         try {
           return JSON.parse(localStorage.getItem(CHECKLIST_KEY)) || [
@@ -778,15 +771,17 @@
 
     async function loadCloudState() {
       if (!profile) return;
-      const [ordersRes, rfRes, alertsRes] = await Promise.all([
+      const [ordersRes, rfRes, alertsRes, profilesRes] = await Promise.all([
         sb.from('orders').select('id, code, stage, pallet_count, updated_at').eq('org_id', profile.org_id).order('updated_at', { ascending: false }).limit(50),
         sb.from('rf_events').select('id, event_type, pallets, created_at').eq('org_id', profile.org_id).order('created_at', { ascending: false }).limit(30),
-        sb.from('alerts').select('id, title, severity, resolved, created_at').eq('org_id', profile.org_id).eq('resolved', false).order('created_at', { ascending: false }).limit(20)
+        sb.from('alerts').select('id, title, severity, resolved, created_at').eq('org_id', profile.org_id).eq('resolved', false).order('created_at', { ascending: false }).limit(20),
+        sb.from('profiles').select('id, full_name, role, org_id').eq('org_id', profile.org_id).order('full_name', { ascending: true })
       ]);
 
       cloudState.orders = ordersRes.data || [];
       cloudState.rfEvents = rfRes.data || [];
       cloudState.alerts = alertsRes.data || [];
+      cloudState.operators = profilesRes.data || [];
       renderAll();
     }
 
@@ -797,6 +792,7 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `org_id=eq.${profile.org_id}` }, loadCloudState)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'rf_events', filter: `org_id=eq.${profile.org_id}` }, loadCloudState)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'alerts', filter: `org_id=eq.${profile.org_id}` }, loadCloudState)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: `org_id=eq.${profile.org_id}` }, loadCloudState)
         .subscribe();
     }
 
@@ -844,7 +840,7 @@
 
     function renderAll() {
       const palletsDone = cloudState.rfEvents.reduce((acc, r) => acc + (r.pallets || 0), 0);
-      const activeOps = cloudState.operators.filter(o => o.status === 'Activo').length;
+      const activeOps = cloudState.operators.filter(o => o.role === 'operator').length;
       const hseDone = cloudState.checklist.filter(c => c.done).length;
       const hsePct = cloudState.checklist.length ? Math.round((hseDone / cloudState.checklist.length) * 100) : 0;
       const pct = Math.min(100, (palletsDone / cloudState.palletsMeta) * 100);
@@ -861,6 +857,8 @@
       document.getElementById('kpi-meta').textContent = cloudState.palletsMeta;
       document.getElementById('kpi-pallets-bar').style.width = `${pct}%`;
       document.getElementById('kpi-pallets-pct').textContent = `${pct.toFixed(1)}% del objetivo`;
+      document.getElementById('kpi-active-ops').textContent = activeOps;
+      document.getElementById('kpi-total-ops').textContent = cloudState.operators.length;
       document.getElementById('kpi-hse').textContent = `${hsePct}%`;
       document.getElementById('hse-badge').textContent = `${hsePct}%`;
       document.getElementById('hse-bar').style.width = `${hsePct}%`;
@@ -899,13 +897,21 @@
         </div>
       `).join('');
 
-      const ops = cloudState.operatorFilter === 'Todos' ? cloudState.operators : cloudState.operators.filter(o => o.area === cloudState.operatorFilter);
-      document.getElementById('operators-grid').innerHTML = ops.map(op => `
-        <div class="lc-card px-3.5 py-2.5 space-y-1">
-          <div class="flex justify-between items-center"><strong class="text-xs sm:text-sm">${op.name}</strong><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${op.status}</span></div>
-          <p class="text-xs text-slate-500">${op.role} · ${op.area}</p>
-        </div>
-      `).join('');
+      const ops = cloudState.operatorFilter === 'Todos'
+        ? cloudState.operators
+        : cloudState.operators.filter(o => o.role === cloudState.operatorFilter);
+
+      document.getElementById('operators-grid').innerHTML = ops.length
+        ? ops.map(op => `
+            <div class="lc-card px-3.5 py-2.5 space-y-1">
+              <div class="flex justify-between items-center gap-2">
+                <strong class="text-xs sm:text-sm truncate">${op.full_name || 'Usuario sin nombre'}</strong>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">${ROLE_LABELS[op.role] || op.role}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 font-mono truncate">${op.id}</p>
+            </div>
+          `).join('')
+        : '<div class="lc-card px-3.5 py-3 text-xs text-slate-500 col-span-full text-center">No hay perfiles registrados en esta organización.</div>';
 
       document.getElementById('checklist-items').innerHTML = cloudState.checklist.map(c => `
         <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
@@ -934,8 +940,8 @@
       renderAll();
     }
 
-    function filterOperators(area) {
-      cloudState.operatorFilter = area;
+    function filterOperators(role) {
+      cloudState.operatorFilter = role;
       renderAll();
     }
 
