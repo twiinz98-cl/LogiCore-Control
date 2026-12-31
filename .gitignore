@@ -1,2 +1,5 @@
 index_backup.html
 index_test.html
+.env 
+.env.* 
+node_modules/
