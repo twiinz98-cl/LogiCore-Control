@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogiCore Control | Torre de Control Logística y Operativa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top left, #e0ecff 0%, #f1f5f9 45%, #eef2f6 100%);
+      color: #0f172a;
+    }
+    button, a, input, select, label {
+      touch-action: manipulation;
+    }
+    .lc-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .futuristic-stage {
+      min-height: 100vh;
+      width: 100%;
+      padding: 18px 16px 28px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.36), transparent 44%),
+        radial-gradient(circle at 92% 92%, rgba(37, 99, 235, 0.30), transparent 48%),
+        linear-gradient(165deg, #b8d8ff 0%, #dcebff 36%, #eef4fc 72%, #c9defc 100%);
+    }
+    .futuristic-shell {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .futuristic-hero-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      min-height: 144px;
+      cursor: default;
+      user-select: none;
+      background:
+        linear-gradient(95deg, rgba(9, 19, 39, 0.96) 0%, rgba(15, 31, 61, 0.86) 58%, rgba(15, 31, 61, 0.62) 100%),
+        linear-gradient(135deg, #0b162c 0%, #162c52 60%, #1e3a5f 100%);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      box-shadow: 0 22px 44px -14px rgba(11, 23, 46, 0.48), 0 4px 14px -4px rgba(37, 99, 235, 0.22);
+    }
+    .futuristic-hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.11) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+      background-size: 26px 26px;
+      -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.95) 65%, rgba(0, 0, 0, 0.4) 100%);
+      mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.95) 65%, rgba(0, 0, 0, 0.4) 100%);
+    }
+    .hero-trend-svg {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 58%;
+      height: 78%;
+      pointer-events: none;
+      z-index: 0;
+      filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.42));
+    }
+
+    .futuristic-tile {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      border-radius: 22px;
+      box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.18), 0 3px 8px -2px rgba(37, 99, 235, 0.08);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .futuristic-tile:hover {
+      transform: translateY(-2px);
+      background: #ffffff;
+      border-color: rgba(37, 99, 235, 0.45);
+      box-shadow: 0 20px 36px -10px rgba(15, 23, 42, 0.22), 0 6px 14px -4px rgba(37, 99, 235, 0.16);
+    }
+
+    .lc-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border-width: 1.5px;
+      border-style: solid;
+    }
+    .tone-blue { background: #eff6ff; color: #2563eb; border-color: #93c5fd; }
+    .tone-purple { background: #f5f3ff; color: #7c3aed; border-color: #c4b5fd; }
+    .tone-green { background: #ecfdf5; color: #059669; border-color: #6ee7b7; }
+    .tone-amber { background: #fffbeb; color: #d97706; border-color: #fcd34d; }
+    .tone-slate { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+    .tone-teal { background: #f0fdfa; color: #0f766e; border-color: #5eead4; }
+
+    .lc-metric-pill {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(248, 250, 252, 0.92);
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      white-space: nowrap;
+    }
+
+    .futuristic-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: #f8fafc;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .futuristic-tile:hover .futuristic-arrow {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #2563eb;
+    }
+
+    .futuristic-footer {
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.35);
+    }
+
+    @media (min-width: 1024px) {
+      .futuristic-stage {
+        align-items: center;
+        padding: 32px;
+        background:
+          radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.22), transparent 45%),
+          radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.16), transparent 45%),
+          linear-gradient(155deg, #091120 0%, #0f1d36 55%, #162847 100%);
+      }
+      .futuristic-shell {
+        max-width: 1060px;
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 0;
+        border-radius: 28px;
+        overflow: hidden;
+        background: rgba(244, 247, 252, 0.96);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        box-shadow: 0 28px 70px -20px rgba(2, 6, 23, 0.65);
+      }
+    }
+
+    .pc-brand-pane {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(8, 16, 33, 0.88) 0%, rgba(12, 25, 49, 0.78) 55%, rgba(6, 13, 26, 0.94) 100%),
+        repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.08) 0 2px, transparent 2px 44px),
+        linear-gradient(145deg, #0b172c 0%, #172b4d 65%, #0f1e38 100%);
+      color: #ffffff;
+    }
+    .pc-list-row {
+      width: 100%;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      transition: background-color 0.16s ease, padding-left 0.16s ease;
+    }
+    .pc-list-row:last-child { border-bottom: 0; }
+    .pc-list-row:hover {
+      background: #f8fbff;
+      padding-left: 24px;
+    }
+
+    .lc-btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+      border: 1px solid #1d4ed8;
+      border-radius: 10px;
+      min-height: 44px;
+      transition: background-color 0.15s ease;
+    }
+    .lc-btn-primary:hover { background: #1d4ed8; }
+    .lc-btn-secondary {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      min-height: 44px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .lc-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
+    .stage-btn, .op-filter-btn { min-height: 44px; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #e2e8f0; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+
+  <header id="top-header" class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/90">
+    <div class="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="openMenuView()" class="flex items-center gap-2.5 text-left group shrink-0" title="Ir al menú de módulos">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-sm shadow-sm group-hover:bg-blue-600 group-hover:text-white transition-colors">
+            LC
+          </div>
+          <div class="leading-none">
+            <span class="font-display font-extrabold text-slate-900 text-base tracking-tight block">LogiCore</span>
+            <span class="text-[10px] font-medium text-slate-500 hidden sm:block mt-0.5">Turno A</span>
+          </div>
+        </button>
+
+        <span class="h-5 w-px bg-slate-200 hidden sm:block"></span>
+
+        <div class="min-w-0">
+          <h1 id="page-title" class="font-display font-bold text-slate-900 text-sm sm:text-base truncate">Menú de Módulos</h1>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center gap-2 text-xs">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Planta Central
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100">
+          OTIF <strong id="ticker-otif" class="font-mono">96.4%</strong>
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-semibold border border-rose-100">
+          <strong id="ticker-alerts" class="font-mono">3</strong> alertas
+        </span>
+        <span id="live-clock" class="font-mono text-[11px] text-slate-500 px-2">--:--:--</span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openMenuView()" class="lc-btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center gap-2 shadow-xs">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-blue-600"></i>
+          <span>Menú</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-container" class="flex-1 w-full p-0">
+
+    <div id="toast" class="fixed bottom-20 lg:bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white border border-amber-400/70 px-4 py-2.5 rounded-xl text-xs font-medium shadow-xl">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
+      <span id="toast-msg">Listo</span>
+    </div>
+
+    <section id="tab-menu" class="tab-panel fade-in">
+      <div class="futuristic-stage">
+        <div class="futuristic-shell">
+
+          <aside class="hidden lg:flex pc-brand-pane p-8 flex-col justify-between">
+            <div class="space-y-4">
+              <div class="w-14 h-14 rounded-2xl bg-blue-500/20 border border-blue-300/35 text-blue-300 flex items-center justify-center">
+                <i data-lucide="box" class="w-8 h-8"></i>
+              </div>
+              <div>
+                <h2 class="font-display font-extrabold text-3xl leading-tight tracking-tight">LogiCore<br />Control</h2>
+                <p class="text-sm text-slate-300 mt-2 font-medium">Control. Organiza. Avanza.</p>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 text-sm">
+              <div class="flex items-center gap-2 font-semibold text-white">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span>Sistema Online</span>
+              </div>
+              <p class="font-mono text-xs text-slate-400 pl-4.5">v1.0.0 · <span id="pc-clock">--:--</span></p>
+            </div>
+          </aside>
+
+          <div class="hidden lg:flex flex-col justify-center p-5 bg-[#eef2f8]">
+            <div class="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
+              <button onclick="switchTab('dashboard')" class="pc-list-row">
+                <div class="flex items-center gap-4 min-w-0">
+                  <span class="lc-icon-box tone-blue"><i data-lucide="layout-grid" class="w-6 h-6"></i></span>
+                  <div class="min-w-0">
+                    <h3 class="font-display font-bold text-slate-900 text-base">Centro de Comando</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">KPIs y alertas</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700 shrink-0"></i>
+              </button>
+
+              <button onclick="switchTab('flow')" class="pc-list-row">
+                <div class="flex items-center gap-4 min-w-0">
+                  <span class="lc-icon-box tone-purple"><i data-lucide="workflow" class="w-6 h-6"></i></span>
+                  <div class="min-w-0">
+                    <h3 class="font-display font-bold text-slate-900 text-base">Flujo Logístico</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Órdenes en curso</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700 shrink-0"></i>
+              </button>
+
+              <button onclick="switchTab('operators')" class="pc-list-row">
+                <div class="flex items-center gap-4 min-w-0">
+                  <span class="lc-icon-box tone-green"><i data-lucide="users" class="w-6 h-6"></i></span>
+                  <div class="min-w-0">
+                    <h3 class="font-display font-bold text-slate-900 text-base">Operarios</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Dotación del turno</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700 shrink-0"></i>
+              </button>
+
+              <button onclick="switchTab('safety')" class="pc-list-row">
+                <div class="flex items-center gap-4 min-w-0">
+                  <span class="lc-icon-box tone-amber"><i data-lucide="shield-check" class="w-6 h-6"></i></span>
+                  <div class="min-w-0">
+                    <h3 class="font-display font-bold text-slate-900 text-base">Seguridad</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Checklist y normas</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700 shrink-0"></i>
+              </button>
+
+              <button onclick="switchTab('terminal')" class="pc-list-row">
+                <div class="flex items-center gap-4 min-w-0">
+                  <span class="lc-icon-box tone-slate"><i data-lucide="smartphone" class="w-6 h-6"></i></span>
+                  <div class="min-w-0">
+                    <h3 class="font-display font-bold text-slate-900 text-base">Terminal</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Registro rápido</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700 shrink-0"></i>
+              </button>
+
+              <button onclick="switchTab('reports')" class="pc-list-row">
+                <div class="flex items-center gap-4 min-w-0">
+                  <span class="lc-icon-box tone-teal"><i data-lucide="file-spreadsheet" class="w-6 h-6"></i></span>
+                  <div class="min-w-0">
+                    <h3 class="font-display font-bold text-slate-900 text-base">Reportes</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Exportar turno</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700 shrink-0"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex lg:hidden flex-col gap-3.5">
+            <div class="flex items-center justify-between gap-3 pt-1">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-white/90 border border-slate-200/90 shadow-sm flex items-center justify-center text-blue-600 shrink-0">
+                  <i data-lucide="box" class="w-6 h-6"></i>
+                </div>
+                <div class="leading-tight">
+                  <h2 class="font-display font-extrabold text-slate-950 text-xl sm:text-2xl tracking-tight">LogiCore Control</h2>
+                  <p class="text-xs sm:text-sm text-slate-700 font-medium">Gestión y control en tiempo real</p>
+                </div>
+              </div>
+
+              <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900 text-white text-xs sm:text-sm font-mono font-semibold shadow-sm shrink-0">
+                <span id="hero-pallets-pill">382 / 450</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              </div>
+            </div>
+
+            <div class="futuristic-hero-card p-5 text-left flex items-center justify-between gap-4" aria-hidden="true">
+              <svg class="hero-trend-svg" viewBox="0 0 320 120" fill="none">
+                <defs>
+                  <linearGradient id="trendGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.12" />
+                    <stop offset="55%" stop-color="#34d399" stop-opacity="0.72" />
+                    <stop offset="100%" stop-color="#6ee7b7" stop-opacity="0.98" />
+                  </linearGradient>
+                  <linearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#34d399" stop-opacity="0.24" />
+                    <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d="M12 104 L74 88 L126 94 L182 64 L234 52 L308 18 L308 120 L12 120 Z" fill="url(#trendArea)" />
+                <path d="M12 104 L74 88 L126 94 L182 64 L234 52 L308 18" stroke="url(#trendGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="308" cy="18" r="5" fill="#6ee7b7" />
+              </svg>
+
+              <div class="relative z-10 flex items-stretch gap-3.5">
+                <span class="w-1.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_12px_rgba(52,211,153,0.75)]"></span>
+                <div class="py-1">
+                  <h3 class="font-display font-extrabold text-white text-xl sm:text-2xl tracking-tight">Centro de Comando</h3>
+                  <p class="text-sm text-slate-200 mt-1">KPIs y alertas en tiempo real</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3.5">
+              <button onclick="switchTab('dashboard')" class="futuristic-tile p-4 sm:p-5 text-left flex flex-col justify-between min-h-[156px]">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="lc-icon-box tone-blue"><i data-lucide="layout-grid" class="w-6 h-6"></i></span>
+                  <span id="tile-pallets" class="lc-metric-pill">382 / 450</span>
+                </div>
+                <div class="mt-4 flex items-end justify-between gap-2">
+                  <div class="min-w-0">
+                    <h4 class="font-display font-bold text-slate-900 text-sm sm:text-base leading-tight">Centro de Comando</h4>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">KPIs y alertas</p>
+                  </div>
+                  <span class="futuristic-arrow"><i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                </div>
+              </button>
+
+              <button onclick="switchTab('flow')" class="futuristic-tile p-4 sm:p-5 text-left flex flex-col justify-between min-h-[156px]">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="lc-icon-box tone-purple"><i data-lucide="workflow" class="w-6 h-6"></i></span>
+                  <span id="tile-orders" class="lc-metric-pill">6</span>
+                </div>
+                <div class="mt-4 flex items-end justify-between gap-2">
+                  <div class="min-w-0">
+                    <h4 class="font-display font-bold text-slate-900 text-sm sm:text-base leading-tight">Flujo Logístico</h4>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">Órdenes en curso</p>
+                  </div>
+                  <span class="futuristic-arrow"><i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                </div>
+              </button>
+
+              <button onclick="switchTab('operators')" class="futuristic-tile p-4 sm:p-5 text-left flex flex-col justify-between min-h-[156px]">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="lc-icon-box tone-green"><i data-lucide="users" class="w-6 h-6"></i></span>
+                  <span id="tile-ops" class="lc-metric-pill">6/8</span>
+                </div>
+                <div class="mt-4 flex items-end justify-between gap-2">
+                  <div class="min-w-0">
+                    <h4 class="font-display font-bold text-slate-900 text-sm sm:text-base leading-tight">Operarios</h4>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">Dotación del turno</p>
+                  </div>
+                  <span class="futuristic-arrow"><i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                </div>
+              </button>
+
+              <button onclick="switchTab('safety')" class="futuristic-tile p-4 sm:p-5 text-left flex flex-col justify-between min-h-[156px]">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="lc-icon-box tone-amber"><i data-lucide="shield-check" class="w-6 h-6"></i></span>
+                  <div class="flex flex-col items-end gap-1.5">
+                    <span id="tile-hse" class="lc-metric-pill">60%</span>
+                    <div class="w-16 h-1.5 rounded-full bg-amber-100 border border-amber-200/80 overflow-hidden">
+                      <div id="tile-hse-bar" class="h-full rounded-full bg-amber-500 transition-all" style="width: 60%"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-4 flex items-end justify-between gap-2">
+                  <div class="min-w-0">
+                    <h4 class="font-display font-bold text-slate-900 text-sm sm:text-base leading-tight">Seguridad</h4>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">Checklist y normas</p>
+                  </div>
+                  <span class="futuristic-arrow"><i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                </div>
+              </button>
+
+              <button onclick="switchTab('terminal')" class="futuristic-tile p-4 sm:p-5 text-left flex flex-col justify-between min-h-[156px]">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="lc-icon-box tone-slate"><i data-lucide="smartphone" class="w-6 h-6"></i></span>
+                  <span class="lc-metric-pill">RF</span>
+                </div>
+                <div class="mt-4 flex items-end justify-between gap-2">
+                  <div class="min-w-0">
+                    <h4 class="font-display font-bold text-slate-900 text-sm sm:text-base leading-tight">Terminal</h4>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">Registro rápido</p>
+                  </div>
+                  <span class="futuristic-arrow"><i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                </div>
+              </button>
+
+              <button onclick="switchTab('reports')" class="futuristic-tile p-4 sm:p-5 text-left flex flex-col justify-between min-h-[156px]">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="lc-icon-box tone-teal"><i data-lucide="file-spreadsheet" class="w-6 h-6"></i></span>
+                  <span class="lc-metric-pill">CSV</span>
+                </div>
+                <div class="mt-4 flex items-end justify-between gap-2">
+                  <div class="min-w-0">
+                    <h4 class="font-display font-bold text-slate-900 text-sm sm:text-base leading-tight">Reportes</h4>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">Exportar turno</p>
+                  </div>
+                  <span class="futuristic-arrow"><i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                </div>
+              </button>
+            </div>
+
+            <div class="futuristic-footer px-4 py-3 flex items-center justify-between text-xs sm:text-sm">
+              <div class="flex items-center gap-2 font-medium">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span>Sistema operativo · Turno Activo</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-mono text-slate-200">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+                <span id="menu-clock">--:--</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-dashboard" class="tab-panel hidden fade-in space-y-4 sm:space-y-5">
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div class="lc-card p-3.5 sm:p-5 border-t-4 border-t-blue-600">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">Pallets hoy</span>
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="package-check" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mt-2">
+            <span id="kpi-pallets" class="font-mono text-2xl sm:text-3xl font-bold text-slate-900">382</span>
+            <span class="font-mono text-[11px] sm:text-xs text-slate-500">/ <span id="kpi-meta">450</span></span>
+          </div>
+          <div class="mt-2.5 w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div id="kpi-pallets-bar" class="bg-blue-600 h-full rounded-full transition-all" style="width: 85%"></div>
+          </div>
+          <p id="kpi-pallets-pct" class="text-[11px] sm:text-xs text-blue-700 font-medium mt-1.5">84.9% del objetivo</p>
+        </div>
+
+        <div class="lc-card p-3.5 sm:p-5 border-t-4 border-t-emerald-500">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">OTIF</span>
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+            <span id="kpi-otif" class="font-mono text-2xl sm:text-3xl font-bold text-slate-900">96.4%</span>
+            <span class="text-[10px] sm:text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+1.2%</span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 mt-2.5">Meta: 95.0%</p>
+        </div>
+
+        <div class="lc-card p-3.5 sm:p-5 border-t-4 border-t-indigo-500">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">Dotación</span>
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mt-2">
+            <span id="kpi-active-ops" class="font-mono text-2xl sm:text-3xl font-bold text-slate-900">6</span>
+            <span class="font-mono text-[11px] sm:text-xs text-slate-500">/ <span id="kpi-total-ops">8</span></span>
+          </div>
+          <p id="kpi-ops-detail" class="text-[11px] sm:text-xs text-slate-500 mt-2.5 truncate">1 colación · 1 ausente</p>
+        </div>
+
+        <div class="lc-card p-3.5 sm:p-5 border-t-4 border-t-amber-500">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">Seguridad</span>
+            <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+            <span id="kpi-hse" class="font-mono text-2xl sm:text-3xl font-bold text-slate-900">60%</span>
+            <span id="kpi-hse-status" class="text-[10px] sm:text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Pendiente</span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 mt-2.5">Checklist turno</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div class="lg:col-span-2 lc-card p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3 sm:mb-4">
+            <div>
+              <h3 class="font-display font-bold text-slate-900 text-sm sm:text-base">Pallets por hora</h3>
+              <p class="text-xs text-slate-500">Avance real durante el turno</p>
+            </div>
+            <span class="text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full">En vivo</span>
+          </div>
+          <div class="h-48 sm:h-64"><canvas id="productivityChart"></canvas></div>
+        </div>
+
+        <div class="lc-card p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-slate-900 text-sm sm:text-base">Alertas del turno</h3>
+            <span id="alert-count" class="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">3</span>
+          </div>
+          <div id="alerts-list" class="space-y-2.5 overflow-y-auto custom-scroll flex-1 max-h-64 pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-flow" class="tab-panel hidden fade-in space-y-4">
+      <div class="lc-card p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setStageFilter('Todos')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white">Todos</button>
+          <button onclick="setStageFilter('Recepción')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Recepción</button>
+          <button onclick="setStageFilter('Picking')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Picking</button>
+          <button onclick="setStageFilter('Armado')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Armado</button>
+          <button onclick="setStageFilter('Despacho')" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Despacho</button>
+        </div>
+        <button onclick="openNewOrderModal()" class="lc-btn-primary px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 w-full md:w-auto">
+          <i data-lucide="plus" class="w-4 h-4"></i>Nueva orden
+        </button>
+      </div>
+
+      <div id="orders-mobile-list" class="md:hidden space-y-2.5"></div>
+
+      <div class="hidden md:block lc-card overflow-hidden">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4 font-semibold">Orden</th>
+                <th class="py-3 px-4 font-semibold">Cliente</th>
+                <th class="py-3 px-4 font-semibold">Pallets</th>
+                <th class="py-3 px-4 font-semibold">Responsable</th>
+                <th class="py-3 px-4 font-semibold">Prioridad</th>
+                <th class="py-3 px-4 font-semibold">Etapa</th>
+                <th class="py-3 px-4 font-semibold text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-operators" class="tab-panel hidden fade-in space-y-4">
+      <div class="lc-card p-3.5 sm:p-4 flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-medium text-slate-500 mr-1">Área:</span>
+        <button onclick="filterOperators('Todos')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white">Todos</button>
+        <button onclick="filterOperators('Picking')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Picking</button>
+        <button onclick="filterOperators('Bodega')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Bodega</button>
+        <button onclick="filterOperators('Despacho')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Despacho</button>
+        <button onclick="filterOperators('Producción')" class="op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Producción</button>
+      </div>
+      <div id="operators-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4"></div>
+    </section>
+
+    <section id="tab-safety" class="tab-panel hidden fade-in grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+      <div class="lg:col-span-2 lc-card p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-display font-bold text-slate-900 text-base">Checklist previo al turno</h3>
+            <p class="text-xs text-slate-500">Marca cada punto revisado antes de iniciar operaciones</p>
+          </div>
+          <span id="hse-badge" class="text-sm font-bold bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 rounded-full">60%</span>
+        </div>
+        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+          <div id="hse-bar" class="bg-emerald-500 h-full rounded-full transition-all" style="width: 60%"></div>
+        </div>
+        <div id="checklist-items" class="space-y-2"></div>
+      </div>
+
+      <div class="lc-card p-4 sm:p-5 space-y-3">
+        <h3 class="font-display font-bold text-slate-900 text-base">Procedimientos</h3>
+        <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs">
+          <p class="font-semibold text-blue-900">Armado de pallets</p>
+          <p class="text-slate-700 mt-1">Altura máx. 1.80 m, peso máx. 900 kg, esquineros y film en base.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
+          <p class="font-semibold text-amber-900">Tránsito de grúas</p>
+          <p class="text-slate-700 mt-1">Velocidad máx. 10 km/h, bocina en cruces ciegos y prioridad peatonal.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs">
+          <p class="font-semibold text-emerald-900">Control de picking</p>
+          <p class="text-slate-700 mt-1">Doble escaneo de código antes de cerrar cada caja o pedido.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-terminal" class="tab-panel hidden fade-in">
+      <div class="max-w-md mx-auto lc-card overflow-hidden">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div>
+            <h3 class="font-display font-bold text-sm">Terminal Operario</h3>
+            <p class="text-[11px] text-slate-300">Optimizado para celular o pistola RF</p>
+          </div>
+          <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">En línea</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">¿Qué deseas registrar?</label>
+            <select id="term-type" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-sm">
+              <option value="pallet">Pallet armado (+1 al total del día)</option>
+              <option value="alerta">Reportar problema o retraso</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Código de pallet o detalle</label>
+            <input id="term-detail" type="text" placeholder="Ej: Pallet 9042 o Andén 3 detenido" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-3 text-sm" />
+          </div>
+          <button onclick="submitTerminalAction()" class="lc-btn-primary w-full py-3 text-sm font-semibold">Enviar registro</button>
+          <div class="pt-3 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Últimos envíos</span>
+              <button onclick="clearTerminalLog()" class="text-xs text-slate-500 hover:text-slate-900 py-1 px-2">Limpiar</button>
+            </div>
+            <div id="terminal-log" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-reports" class="tab-panel hidden fade-in space-y-4 sm:space-y-5">
+      <div class="lc-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="font-display font-bold text-slate-900 text-base">Reportes del turno</h3>
+          <p class="text-xs text-slate-500">Descarga el estado actual de órdenes listo para abrir en Excel.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportCSV()" class="lc-btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>Exportar a Excel
+          </button>
+          <button onclick="resetDemoData()" class="lc-btn-secondary px-4 py-2 text-xs font-semibold flex items-center gap-1.5 text-rose-700 hover:border-rose-300 hover:bg-rose-50">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Restaurar prueba
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div class="lc-card p-4 sm:p-5 border-t-4 border-t-blue-600">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Órdenes</p>
+          <p id="rep-orders" class="font-mono text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="lc-card p-4 sm:p-5 border-t-4 border-t-emerald-500">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Pallets</p>
+          <p id="rep-pallets" class="font-mono text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="col-span-2 sm:col-span-1 lc-card p-4 sm:p-5 border-t-4 border-t-rose-500">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Alertas abiertas</p>
+          <p id="rep-alerts" class="font-mono text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="mobile-dock" class="fixed bottom-0 inset-x-0 z-30 hidden lg:hidden bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-2 py-1.5">
+    <div class="max-w-md mx-auto grid grid-cols-4 gap-1 text-[11px] font-semibold">
+      <button onclick="openMenuView()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 hover:bg-white/10 min-h-[44px]">
+        <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5 text-sky-400"></i>Menú
+      </button>
+      <button onclick="switchTab('dashboard')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 hover:bg-white/10 min-h-[44px]">
+        <i data-lucide="activity" class="w-4 h-4 mb-0.5 text-blue-400"></i>Centro
+      </button>
+      <button onclick="switchTab('flow')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 hover:bg-white/10 min-h-[44px]">
+        <i data-lucide="workflow" class="w-4 h-4 mb-0.5 text-violet-400"></i>Flujo
+      </button>
+      <button onclick="switchTab('terminal')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-200 hover:bg-white/10 min-h-[44px]">
+        <i data-lucide="smartphone" class="w-4 h-4 mb-0.5 text-emerald-400"></i>RF
+      </button>
+    </div>
+  </nav>
+
+  <div id="order-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="lc-card w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-display font-bold text-sm">Nueva orden</h3>
+        <button onclick="closeNewOrderModal()" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Cliente</label>
+          <input id="new-client" type="text" placeholder="Ej: Retail Sur S.A." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pallets</label>
+            <input id="new-pallets" type="number" min="1" value="2" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Prioridad</label>
+            <select id="new-priority" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="Alta">Alta</option>
+              <option value="Media" selected>Media</option>
+              <option value="Baja">Baja</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Responsable</label>
+          <input id="new-owner" type="text" placeholder="Ej: Carlos Muñoz" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeNewOrderModal()" class="lc-btn-secondary px-4 py-2 text-xs font-semibold">Cancelar</button>
+          <button onclick="addNewOrder()" class="lc-btn-primary px-4 py-2 text-xs font-semibold">Crear orden</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'logicore_control_v15_state';
+    const STAGES = ['Recepción', 'Picking', 'Armado', 'Despacho'];
+
+    const INITIAL_STATE = {
+      nextOrderSeq: 4018,
+      palletsDone: 382,
+      palletsMeta: 450,
+      otif: 96.4,
+      stageFilter: 'Todos',
+      operatorFilter: 'Todos',
+      orders: [
+        { id: 'OT-4012', client: 'Retail Sur S.A.', pallets: 4, owner: 'Carlos Muñoz', priority: 'Alta', stage: 'Armado' },
+        { id: 'OT-4013', client: 'Distribuidora Norte', pallets: 2, owner: 'Andrea Soto', priority: 'Alta', stage: 'Picking' },
+        { id: 'OT-4014', client: 'Comercial Los Andes', pallets: 6, owner: 'Felipe Reyes', priority: 'Media', stage: 'Recepción' },
+        { id: 'OT-4015', client: 'Supermercados del Valle', pallets: 3, owner: 'Daniela Vera', priority: 'Media', stage: 'Despacho' },
+        { id: 'OT-4016', client: 'Logística Pacífico', pallets: 5, owner: 'Jorge Paredes', priority: 'Baja', stage: 'Picking' },
+        { id: 'OT-4017', client: 'Farmacias Unidas', pallets: 2, owner: 'Matías Silva', priority: 'Alta', stage: 'Recepción' }
+      ],
+      operators: [
+        { id: 1, name: 'Carlos Muñoz', role: 'Grúa Horquilla', area: 'Bodega', status: 'Activo', rate: 28, skills: ['Grúa', 'RF'] },
+        { id: 2, name: 'Andrea Soto', role: 'Picker Senior', area: 'Picking', status: 'Activo', rate: 34, skills: ['RF', 'Transpaleta'] },
+        { id: 3, name: 'Felipe Reyes', role: 'Recepción', area: 'Bodega', status: 'Activo', rate: 25, skills: ['Guías'] },
+        { id: 4, name: 'Daniela Vera', role: 'Despacho', area: 'Despacho', status: 'Activo', rate: 31, skills: ['WMS', 'Cubicaje'] },
+        { id: 5, name: 'Jorge Paredes', role: 'Producción', area: 'Producción', status: 'Colación', rate: 22, skills: ['Embalaje'] },
+        { id: 6, name: 'Matías Silva', role: 'Picker', area: 'Picking', status: 'Activo', rate: 29, skills: ['RF'] },
+        { id: 7, name: 'Camila Rojas', role: 'Producción', area: 'Producción', status: 'Activo', rate: 30, skills: ['Pallets'] },
+        { id: 8, name: 'Luis Herrera', role: 'Despacho', area: 'Despacho', status: 'Ausente', rate: 0, skills: ['Grúa'] }
+      ],
+      alerts: [
+        { id: 1, level: 'high', title: 'Andén 3 con retraso', desc: 'OT-4012 en espera de cierre', time: 'Hace 8 min' },
+        { id: 2, level: 'med', title: 'Dotación incompleta en Despacho', desc: 'Luis Herrera figura ausente', time: 'Hace 22 min' },
+        { id: 3, level: 'low', title: 'Checklist de seguridad pendiente', desc: 'Avance actual del 60%', time: 'Hace 35 min' }
+      ],
+      checklist: [
+        { id: 1, label: 'EPP completo (casco, calzado y chaleco reflectante)', done: true },
+        { id: 2, label: 'Frenos, luces y bocina de grúas verificados', done: true },
+        { id: 3, label: 'Pasillos y salidas de emergencia despejados', done: true },
+        { id: 4, label: 'Film stretch y esquineros disponibles', done: false },
+        { id: 5, label: 'Lectores RF cargados al 100%', done: false }
+      ],
+      terminalLog: [{ text: 'Pallet 8821 registrado', time: 'Hace 4 min', kind: 'ok' }],
+      hourlyData: [42, 49, 58, 53, 61, 56, 63]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(INITIAL_STATE));
+        return { ...JSON.parse(JSON.stringify(INITIAL_STATE)), ...JSON.parse(raw) };
+      } catch {
+        return JSON.parse(JSON.stringify(INITIAL_STATE));
+      }
+    }
+
+    let state = loadState();
+    let currentTab = 'menu';
+    let chartInstance = null;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString('es-CL', { hour12: false });
+      const hm = now.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const menuClock = document.getElementById('menu-clock');
+      if (menuClock) menuClock.textContent = hm;
+      const pcClock = document.getElementById('pc-clock');
+      if (pcClock) pcClock.textContent = hm;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function applyChromeForTab(tabId) {
+      const header = document.getElementById('top-header');
+      const main = document.getElementById('main-container');
+      const dock = document.getElementById('mobile-dock');
+      const isMenu = tabId === 'menu';
+      header.classList.toggle('hidden', isMenu);
+      if (dock) dock.classList.toggle('hidden', isMenu);
+      main.className = isMenu
+        ? 'flex-1 w-full p-0'
+        : 'flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 pb-24 lg:pb-6';
+    }
+
+    function openMenuView() {
+      switchTab('menu');
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      const titles = {
+        menu: 'Menú de Módulos',
+        dashboard: 'Centro de Comando',
+        flow: 'Flujo Logístico',
+        operators: 'Operarios',
+        safety: 'Seguridad y Normas',
+        terminal: 'Terminal Operario',
+        reports: 'Reportes'
+      };
+      document.getElementById('page-title').textContent = titles[tabId];
+      applyChromeForTab(tabId);
+
+      if (tabId === 'dashboard') renderChart();
+      lucide.createIcons();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 2400);
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById('productivityChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00'],
+          datasets: [{
+            label: 'Pallets',
+            data: state.hourlyData,
+            backgroundColor: '#2563eb',
+            hoverBackgroundColor: '#1d4ed8',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#e2e8f0' }, ticks: { font: { family: 'JetBrains Mono', size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { family: 'JetBrains Mono', size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function stageBadge(stage) {
+      if (stage === 'Despacho') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (stage === 'Armado') return 'bg-amber-50 text-amber-700 border-amber-200';
+      if (stage === 'Picking') return 'bg-blue-50 text-blue-700 border-blue-200';
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function areaAvatarColor(area) {
+      if (area === 'Picking') return 'bg-blue-100 text-blue-700';
+      if (area === 'Bodega') return 'bg-amber-100 text-amber-800';
+      if (area === 'Despacho') return 'bg-emerald-100 text-emerald-800';
+      return 'bg-indigo-100 text-indigo-800';
+    }
+
+    function initials(name) {
+      return name.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase();
+    }
+
+    function renderAll() {
+      saveState();
+
+      const activeOps = state.operators.filter(o => o.status === 'Activo').length;
+      const breakOps = state.operators.filter(o => o.status === 'Colación').length;
+      const absentOps = state.operators.filter(o => o.status === 'Ausente').length;
+      const hseDone = state.checklist.filter(c => c.done).length;
+      const hsePct = Math.round((hseDone / state.checklist.length) * 100);
+
+      document.getElementById('ticker-otif').textContent = `${state.otif.toFixed(1)}%`;
+      document.getElementById('ticker-alerts').textContent = state.alerts.length;
+
+      const palletsLabel = `${state.palletsDone} / ${state.palletsMeta}`;
+      document.getElementById('hero-pallets-pill').textContent = palletsLabel;
+      document.getElementById('tile-pallets').textContent = palletsLabel;
+      document.getElementById('tile-orders').textContent = `${state.orders.length}`;
+      document.getElementById('tile-ops').textContent = `${activeOps}/${state.operators.length}`;
+      document.getElementById('tile-hse').textContent = `${hsePct}%`;
+      const tileHseBar = document.getElementById('tile-hse-bar');
+      if (tileHseBar) tileHseBar.style.width = `${hsePct}%`;
+
+      const pct = Math.min(100, (state.palletsDone / state.palletsMeta) * 100);
+      document.getElementById('kpi-pallets').textContent = state.palletsDone;
+      document.getElementById('kpi-meta').textContent = state.palletsMeta;
+      document.getElementById('kpi-pallets-bar').style.width = `${pct}%`;
+      document.getElementById('kpi-pallets-pct').textContent = `${pct.toFixed(1)}% del objetivo`;
+      document.getElementById('kpi-otif').textContent = `${state.otif.toFixed(1)}%`;
+      document.getElementById('kpi-active-ops').textContent = activeOps;
+      document.getElementById('kpi-total-ops').textContent = state.operators.length;
+      document.getElementById('kpi-ops-detail').textContent = `${breakOps} colación · ${absentOps} ausente`;
+      document.getElementById('kpi-hse').textContent = `${hsePct}%`;
+      document.getElementById('hse-badge').textContent = `${hsePct}%`;
+      document.getElementById('hse-bar').style.width = `${hsePct}%`;
+
+      const hseStatus = document.getElementById('kpi-hse-status');
+      hseStatus.textContent = hsePct === 100 ? 'Completo' : 'Pendiente';
+      hseStatus.className = hsePct === 100
+        ? 'text-[10px] sm:text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full'
+        : 'text-[10px] sm:text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full';
+
+      document.getElementById('alert-count').textContent = state.alerts.length;
+      document.getElementById('alerts-list').innerHTML = state.alerts.length
+        ? state.alerts.map(a => {
+            const border = a.level === 'high' ? 'border-l-rose-500 bg-rose-50/40' : a.level === 'med' ? 'border-l-amber-500 bg-amber-50/40' : 'border-l-blue-500 bg-blue-50/40';
+            return `
+              <div class="p-3 rounded-xl border border-slate-200 border-l-4 ${border} flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-xs font-semibold text-slate-900">${a.title}</p>
+                  <p class="text-[11px] text-slate-600 mt-0.5">${a.desc} · ${a.time}</p>
+                </div>
+                <button onclick="resolveAlert(${a.id})" class="text-[11px] font-semibold text-blue-700 hover:underline shrink-0 py-1 px-1.5">Resolver</button>
+              </div>
+            `;
+          }).join('')
+        : '<p class="text-xs text-slate-500 py-4 text-center">No hay alertas abiertas.</p>';
+
+      const orders = state.stageFilter === 'Todos' ? state.orders : state.orders.filter(o => o.stage === state.stageFilter);
+      document.getElementById('orders-tbody').innerHTML = orders.map(o => {
+        const isFinal = o.stage === 'Despacho';
+        const prioClass = o.priority === 'Alta' ? 'text-rose-700 bg-rose-50 border-rose-200' : o.priority === 'Media' ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-slate-600 bg-slate-100 border-slate-200';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-mono text-xs font-bold text-blue-700">${o.id}</td>
+            <td class="py-3 px-4 font-medium text-slate-900">${o.client}</td>
+            <td class="py-3 px-4 font-mono text-xs text-slate-700">${o.pallets}</td>
+            <td class="py-3 px-4 text-slate-700">${o.owner}</td>
+            <td class="py-3 px-4"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${prioClass}">${o.priority}</span></td>
+            <td class="py-3 px-4"><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${stageBadge(o.stage)}">${o.stage}</span></td>
+            <td class="py-3 px-4 text-right">
+              ${isFinal
+                ? '<span class="text-xs font-semibold text-emerald-700">Listo</span>'
+                : `<button onclick="advanceOrder('${o.id}')" class="lc-btn-secondary text-xs font-semibold px-3 py-1.5 hover:border-blue-400 hover:text-blue-700">Avanzar</button>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('orders-mobile-list').innerHTML = orders.map(o => {
+        const isFinal = o.stage === 'Despacho';
+        return `
+          <div class="lc-card p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-blue-700">${o.id}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${stageBadge(o.stage)}">${o.stage}</span>
+              </div>
+              <p class="font-semibold text-sm text-slate-900 truncate mt-1">${o.client}</p>
+              <p class="text-xs text-slate-500">${o.pallets} pallets · ${o.owner} · ${o.priority}</p>
+            </div>
+            ${isFinal
+              ? '<span class="text-xs font-semibold text-emerald-700 shrink-0">Listo</span>'
+              : `<button onclick="advanceOrder('${o.id}')" class="lc-btn-secondary px-3.5 text-xs font-semibold shrink-0">Avanzar</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      const ops = state.operatorFilter === 'Todos' ? state.operators : state.operators.filter(o => o.area === state.operatorFilter);
+      document.getElementById('operators-grid').innerHTML = ops.map(op => {
+        const badge = op.status === 'Activo'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : op.status === 'Colación'
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-rose-50 text-rose-700 border-rose-200';
+        return `
+          <div class="lc-card p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full font-display font-bold text-xs flex items-center justify-center shrink-0 ${areaAvatarColor(op.area)}">
+                  ${initials(op.name)}
+                </div>
+                <div>
+                  <h4 class="font-semibold text-slate-900 text-sm">${op.name}</h4>
+                  <p class="text-xs text-slate-500">${op.role} · ${op.area}</p>
+                </div>
+              </div>
+              <button onclick="cycleOperatorStatus(${op.id})" class="text-[11px] font-semibold px-3 py-1.5 rounded-full border ${badge}" title="Clic para cambiar estado">${op.status}</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${op.skills.map(s => `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-medium">${s}</span>`).join('')}
+            </div>
+            <div class="pt-2.5 border-t border-slate-100 flex justify-between text-xs">
+              <span class="text-slate-500">Productividad</span>
+              <strong class="font-mono text-slate-900">${op.rate} cajas/hr</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('checklist-items').innerHTML = state.checklist.map(c => `
+        <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer transition-colors min-h-[48px]">
+          <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleChecklist(${c.id})" class="w-5 h-5 accent-blue-600 rounded shrink-0" />
+          <span class="text-sm ${c.done ? 'text-slate-400 line-through' : 'text-slate-800 font-medium'}">${c.label}</span>
+        </label>
+      `).join('');
+
+      document.getElementById('terminal-log').innerHTML = state.terminalLog.map(entry => `
+        <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex justify-between">
+          <span class="${entry.kind === 'alert' ? 'text-rose-700 font-semibold' : 'text-slate-800'}">${entry.text}</span>
+          <span class="text-slate-400">${entry.time}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('rep-orders').textContent = state.orders.length;
+      document.getElementById('rep-pallets').textContent = state.palletsDone;
+      document.getElementById('rep-alerts').textContent = state.alerts.length;
+
+      if (currentTab === 'dashboard') renderChart();
+      lucide.createIcons();
+    }
+
+    function setStageFilter(stage) {
+      state.stageFilter = stage;
+      document.querySelectorAll('.stage-btn').forEach(b => {
+        b.className = b.textContent.trim() === stage
+          ? 'stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+          : 'stage-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      renderAll();
+    }
+
+    function advanceOrder(id) {
+      const o = state.orders.find(x => x.id === id);
+      if (!o) return;
+      const idx = STAGES.indexOf(o.stage);
+      if (idx < STAGES.length - 1) {
+        o.stage = STAGES[idx + 1];
+        if (o.stage === 'Despacho') {
+          state.palletsDone += o.pallets;
+          state.hourlyData[state.hourlyData.length - 1] += o.pallets;
+        }
+        showToast(`${o.id} pasó a ${o.stage}`);
+        renderAll();
+      }
+    }
+
+    function openNewOrderModal() {
+      document.getElementById('order-modal').classList.remove('hidden');
+      document.getElementById('order-modal').classList.add('flex');
+    }
+    function closeNewOrderModal() {
+      document.getElementById('order-modal').classList.add('hidden');
+      document.getElementById('order-modal').classList.remove('flex');
+    }
+    function addNewOrder() {
+      const client = document.getElementById('new-client').value.trim() || 'Cliente general';
+      const pallets = Math.max(1, parseInt(document.getElementById('new-pallets').value, 10) || 1);
+      const priority = document.getElementById('new-priority').value;
+      const owner = document.getElementById('new-owner').value.trim() || 'Por asignar';
+      const id = `OT-${state.nextOrderSeq++}`;
+      state.orders.unshift({ id, client, pallets, owner, priority, stage: 'Recepción' });
+      document.getElementById('new-client').value = '';
+      document.getElementById('new-owner').value = '';
+      closeNewOrderModal();
+      showToast(`Orden ${id} creada`);
+      renderAll();
+    }
+
+    function filterOperators(area) {
+      state.operatorFilter = area;
+      document.querySelectorAll('.op-filter-btn').forEach(b => {
+        b.className = b.textContent.trim() === area
+          ? 'op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+          : 'op-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      renderAll();
+    }
+
+    function cycleOperatorStatus(id) {
+      const op = state.operators.find(x => x.id === id);
+      if (!op) return;
+      const seq = ['Activo', 'Colación', 'Ausente'];
+      op.status = seq[(seq.indexOf(op.status) + 1) % seq.length];
+      renderAll();
+    }
+
+    function toggleChecklist(id) {
+      const item = state.checklist.find(x => x.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      renderAll();
+    }
+
+    function resolveAlert(id) {
+      state.alerts = state.alerts.filter(a => a.id !== id);
+      showToast('Alerta resuelta');
+      renderAll();
+    }
+
+    function submitTerminalAction() {
+      const type = document.getElementById('term-type').value;
+      const detail = document.getElementById('term-detail').value.trim();
+      if (!detail) return showToast('Escribe un código o detalle');
+      const time = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+      if (type === 'pallet') {
+        state.palletsDone += 1;
+        state.hourlyData[state.hourlyData.length - 1] += 1;
+        state.terminalLog.unshift({ text: `${detail} (+1 pallet)`, time, kind: 'ok' });
+        showToast('Pallet sumado al día');
+      } else {
+        state.alerts.unshift({ id: Date.now(), level: 'high', title: detail, desc: 'Reportado desde Terminal Operario', time: 'Ahora' });
+        state.terminalLog.unshift({ text: `Alerta: ${detail}`, time, kind: 'alert' });
+        showToast('Alerta enviada');
+      }
+      state.terminalLog = state.terminalLog.slice(0, 10);
+      document.getElementById('term-detail').value = '';
+      renderAll();
+    }
+
+    function clearTerminalLog() {
+      state.terminalLog = [];
+      renderAll();
+    }
+
+    function csvCell(v) {
+      return `"${String(v ?? '').replace(/"/g, '""')}"`;
+    }
+
+    function exportCSV() {
+      const rows = [
+        ['Orden', 'Cliente', 'Pallets', 'Responsable', 'Prioridad', 'Etapa'],
+        ...state.orders.map(o => [o.id, o.client, o.pallets, o.owner, o.priority, o.stage])
+      ];
+      const csv = rows.map(r => r.map(csvCell).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'logicore_reporte.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Reporte descargado');
+    }
+
+    function resetDemoData() {
+      state = JSON.parse(JSON.stringify(INITIAL_STATE));
+      showToast('Datos de prueba restaurados');
+      renderAll();
+    }
+
+    renderAll();
+    switchTab('menu');
+  </script>
+</body>
+</html>
