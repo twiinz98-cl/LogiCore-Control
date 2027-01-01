@@ -607,17 +607,19 @@ export function App() {
   const menuItems: Array<{
     id: TabId;
     title: string;
+    shortLabel: string;
     desc: string;
     icon: typeof LayoutGrid;
+    iconClass: string;
     tone: string;
     roles: RoleKey[];
   }> = [
-    { id: 'dashboard', title: 'Centro de Comando', desc: 'KPIs y alertas', icon: LayoutGrid, tone: 'tone-blue', roles: ['admin', 'supervisor'] },
-    { id: 'flow', title: 'Flujo Logístico', desc: 'Órdenes en curso', icon: Workflow, tone: 'tone-purple', roles: ['admin', 'supervisor'] },
-    { id: 'operators', title: 'Operarios', desc: 'Dotación del turno', icon: Users, tone: 'tone-green', roles: ['admin', 'supervisor'] },
-    { id: 'safety', title: 'Seguridad', desc: 'Checklist y normas', icon: ShieldCheck, tone: 'tone-amber', roles: ['admin', 'operator'] },
-    { id: 'terminal', title: 'Terminal', desc: 'Registro rápido RF', icon: Smartphone, tone: 'tone-slate', roles: ['admin', 'operator'] },
-    { id: 'reports', title: 'Reportes', desc: 'Exportar turno', icon: FileSpreadsheet, tone: 'tone-teal', roles: ['admin', 'supervisor'] },
+    { id: 'dashboard', title: 'Centro de Comando', shortLabel: 'Centro', desc: 'KPIs y alertas', icon: Activity, iconClass: 'text-blue-400', tone: 'tone-blue', roles: ['admin', 'supervisor'] },
+    { id: 'flow', title: 'Flujo Logístico', shortLabel: 'Flujo', desc: 'Órdenes en curso', icon: Workflow, iconClass: 'text-violet-400', tone: 'tone-purple', roles: ['admin', 'supervisor'] },
+    { id: 'operators', title: 'Operarios', shortLabel: 'Operarios', desc: 'Dotación del turno', icon: Users, iconClass: 'text-emerald-400', tone: 'tone-green', roles: ['admin', 'supervisor'] },
+    { id: 'safety', title: 'Seguridad', shortLabel: 'Seguridad', desc: 'Checklist y normas', icon: ShieldCheck, iconClass: 'text-amber-400', tone: 'tone-amber', roles: ['admin', 'operator'] },
+    { id: 'terminal', title: 'Terminal', shortLabel: 'Terminal', desc: 'Registro rápido RF', icon: Smartphone, iconClass: 'text-sky-400', tone: 'tone-slate', roles: ['admin', 'operator'] },
+    { id: 'reports', title: 'Reportes', shortLabel: 'Reportes', desc: 'Exportar turno', icon: FileSpreadsheet, iconClass: 'text-teal-400', tone: 'tone-teal', roles: ['admin', 'supervisor'] },
   ];
 
   const visibleMenuItems = menuItems.filter((m) => m.roles.includes(effectiveRole));
@@ -707,11 +709,11 @@ export function App() {
         className={
           isMenu
             ? 'flex-1 min-h-0 overflow-hidden w-full px-3.5 py-2.5 flex flex-col'
-            : 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-6'
+            : 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-24'
         }
       >
         {toastMsg && (
-          <div className="fixed bottom-20 lg:bottom-5 right-4 z-50 flex items-center gap-2 bg-slate-900/95 text-white border border-amber-400/60 px-3.5 py-2 rounded-full text-xs font-medium shadow-lg">
+          <div className="fixed bottom-20 right-4 z-50 flex items-center gap-2 bg-slate-900/95 text-white border border-amber-400/60 px-3.5 py-2 rounded-full text-xs font-medium shadow-lg">
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>{toastMsg}</span>
           </div>
@@ -1302,24 +1304,28 @@ export function App() {
       </main>
 
       {!isMenu && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-slate-950/95 border-t border-slate-800 px-2 py-1">
-          <div className="max-w-md mx-auto grid grid-cols-4 gap-1 text-[11px] font-semibold">
-            <button onClick={() => setCurrentTab('menu')} className="flex flex-col items-center justify-center py-1 rounded-xl text-slate-200 min-h-[42px]">
-              <LayoutGrid className="w-4 h-4 mb-0.5 text-sky-400" />
-              Menú
-            </button>
-            <button onClick={() => setCurrentTab('dashboard')} className="flex flex-col items-center justify-center py-1 rounded-xl text-slate-200 min-h-[42px]">
-              <Activity className="w-4 h-4 mb-0.5 text-blue-400" />
-              Centro
-            </button>
-            <button onClick={() => setCurrentTab('flow')} className="flex flex-col items-center justify-center py-1 rounded-xl text-slate-200 min-h-[42px]">
-              <Workflow className="w-4 h-4 mb-0.5 text-violet-400" />
-              Flujo
-            </button>
-            <button onClick={() => setCurrentTab('terminal')} className="flex flex-col items-center justify-center py-1 rounded-xl text-slate-200 min-h-[42px]">
-              <Smartphone className="w-4 h-4 mb-0.5 text-emerald-400" />
-              RF
-            </button>
+        <nav className="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800 px-2 py-1">
+          <div
+            className="max-w-5xl mx-auto grid gap-1 text-[10px] sm:text-[11px] font-semibold"
+            style={{ gridTemplateColumns: `repeat(${visibleMenuItems.length}, minmax(0, 1fr))` }}
+          >
+            {visibleMenuItems.map((item) => {
+              const Icon = item.icon;
+              const active = currentTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setCurrentTab(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center py-1 rounded-xl min-h-[44px] transition ${
+                    active ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-900'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 mb-0.5 ${item.iconClass}`} />
+                  <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
+                </button>
+              );
+            })}
           </div>
         </nav>
       )}
