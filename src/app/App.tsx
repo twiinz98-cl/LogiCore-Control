@@ -669,15 +669,21 @@ export function App() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+          <div className="relative grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200 select-none">
+            <span
+              aria-hidden="true"
+              className={`absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-white shadow-sm border border-slate-200/70 transition-transform duration-200 ease-out ${
+                authMode === 'register' ? 'translate-x-full' : 'translate-x-0'
+              }`}
+            />
             <button
               type="button"
               onClick={() => {
                 setAuthMode('login');
                 setAuthError('');
               }}
-              className={`py-1.5 rounded-lg text-xs font-semibold transition ${
-                authMode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              className={`relative z-10 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-200 ${
+                authMode === 'login' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               Iniciar sesión
@@ -689,8 +695,8 @@ export function App() {
                 setAuthError('');
                 setAuthNotice('');
               }}
-              className={`py-1.5 rounded-lg text-xs font-semibold transition ${
-                authMode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              className={`relative z-10 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-200 ${
+                authMode === 'register' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               Registrar empresa
@@ -698,32 +704,42 @@ export function App() {
           </div>
 
           <div className="space-y-3">
-            {authMode === 'register' && (
-              <>
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                authMode === 'register'
+                  ? 'grid-rows-[1fr] opacity-100'
+                  : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+              }`}
+            >
+              <div className="overflow-hidden space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Nombre de la empresa</label>
                   <input
                     type="text"
-                    required
+                    required={authMode === 'register'}
+                    disabled={authMode !== 'register'}
+                    tabIndex={authMode === 'register' ? 0 : -1}
                     value={companyNameInput}
                     onChange={(e) => setCompanyNameInput(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm transition-colors focus:bg-white focus:border-blue-500 focus:outline-none"
                     placeholder="Ej: Bodega Sur SpA"
                   />
                 </div>
-                <div>
+                <div className="pb-0.5">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Tu nombre completo</label>
                   <input
                     type="text"
-                    required
+                    required={authMode === 'register'}
+                    disabled={authMode !== 'register'}
+                    tabIndex={authMode === 'register' ? 0 : -1}
                     value={fullNameInput}
                     onChange={(e) => setFullNameInput(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm transition-colors focus:bg-white focus:border-blue-500 focus:outline-none"
                     placeholder="Ej: Camila Rojas"
                   />
                 </div>
-              </>
-            )}
+              </div>
+            </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Correo corporativo</label>
@@ -1462,9 +1478,9 @@ export function App() {
       </main>
 
       {!isMenu && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800 px-2 py-1">
+        <nav className="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-2 py-1">
           <div
-            className="max-w-5xl mx-auto grid gap-1 text-[10px] sm:text-[11px] font-semibold"
+            className="relative max-w-5xl mx-auto grid gap-1 text-[10px] sm:text-[11px] font-semibold"
             style={{ gridTemplateColumns: `repeat(${visibleMenuItems.length}, minmax(0, 1fr))` }}
           >
             {visibleMenuItems.map((item) => {
@@ -1475,11 +1491,21 @@ export function App() {
                   key={item.id}
                   onClick={() => setCurrentTab(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex flex-col items-center justify-center py-1 rounded-xl min-h-[44px] transition ${
-                    active ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-900'
+                  className={`relative flex flex-col items-center justify-center py-1 rounded-xl min-h-[44px] transition-colors duration-200 ${
+                    active ? 'bg-slate-800/90 text-white' : 'text-slate-300 hover:bg-slate-900/80'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 mb-0.5 ${item.iconClass}`} />
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-0 left-1/2 -translate-x-1/2 h-0.5 rounded-full bg-amber-400 transition-all duration-200 ease-out ${
+                      active ? 'w-7 opacity-100' : 'w-0 opacity-0'
+                    }`}
+                  />
+                  <Icon
+                    className={`w-4 h-4 mb-0.5 transition-transform duration-200 ease-out ${item.iconClass} ${
+                      active ? '-translate-y-0.5 scale-105' : ''
+                    }`}
+                  />
                   <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
                 </button>
               );
