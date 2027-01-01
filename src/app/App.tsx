@@ -22,6 +22,7 @@ import { supabase } from '../lib/supabase';
 type TabId = 'menu' | 'dashboard' | 'flow' | 'operators' | 'safety' | 'terminal' | 'reports';
 type StageKey = 'reception' | 'picking' | 'armado' | 'dispatch';
 type RoleKey = 'admin' | 'supervisor' | 'operator';
+type AuthMode = 'login' | 'register';
 
 interface ProfileData {
   id: string;
@@ -68,6 +69,7 @@ interface ChecklistItem {
 }
 
 const CHECKLIST_KEY = 'logicore_cloud_checklist_v1';
+const PENDING_REG_KEY = 'logicore_pending_company_reg_v1';
 const STAGES_FLOW: StageKey[] = ['reception', 'picking', 'dispatch'];
 const STAGE_LABELS: Record<string, string> = {
   reception: 'Recepción',
@@ -137,6 +139,42 @@ function loadInitialChecklist(): ChecklistItem[] {
   }
 }
 
+function savePendingRegistration(companyName: string, fullName: string) {
+  try {
+    localStorage.setItem(
+      PENDING_REG_KEY,
+      JSON.stringify({ companyName: companyName.trim(), fullName: fullName.trim() })
+    );
+  } catch {
+    // Ignora errores de cuota
+  }
+}
+
+function loadPendingRegistration(): { companyName: string; fullName: string } | null {
+  try {
+    const raw = localStorage.getItem(PENDING_REG_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.companyName === 'string' && parsed.companyName.trim()) {
+      return {
+        companyName: parsed.companyName.trim(),
+        fullName: typeof parsed.fullName === 'string' ? parsed.fullName.trim() : 'Administrador',
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingRegistration() {
+  try {
+    localStorage.removeItem(PENDING_REG_KEY);
+  } catch {
+    // Ignora errores
+  }
+}
+
 function escapeCsvField(value: unknown): string {
   const str = String(value ?? '');
   const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
@@ -157,9 +195,13 @@ export function App() {
   const [previewRole, setPreviewRole] = useState<RoleKey>('admin');
   const [roleGateOpen, setRoleGateOpen] = useState(false);
 
+  const [authMode, setAuthMode] = useState<AuthMode>('login');
+  const [companyNameInput, setCompanyNameInput] = useState('');
+  const [fullNameInput, setFullNameInput] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
   const [currentTab, setCurrentTab] = useState<TabId>('menu');
@@ -268,18 +310,38 @@ export function App() {
   }, []);
 
   const bootSession = useCallback(
-    async (user: User) => {
+    async (user: User, pendingReg?: { companyName: string; fullName: string } | null) => {
       setSessionUser(user);
       setAuthError('');
-      const { data: prof, error } = await supabase
+      setAuthNotice('');
+
+      let { data: prof, error } = await supabase
         .from('profiles')
         .select('id, org_id, full_name, role, organizations(name)')
         .eq('id', user.id)
         .single();
 
+      const savedReg = pendingReg || loadPendingRegistration();
+      if ((error || !prof) && savedReg) {
+        const { error: rpcError } = await supabase.rpc('register_company_admin', {
+          p_company_name: savedReg.companyName,
+          p_full_name: savedReg.fullName || 'Administrador',
+        });
+        if (!rpcError) {
+          clearPendingRegistration();
+          const retry = await supabase
+            .from('profiles')
+            .select('id, org_id, full_name, role, organizations(name)')
+            .eq('id', user.id)
+            .single();
+          prof = retry.data;
+          error = retry.error;
+        }
+      }
+
       if (error || !prof) {
         setProfile(null);
-        setAuthError('Perfil no vinculado en Supabase.');
+        setAuthError('Perfil no vinculado en Supabase. Si acabas de registrarte, registra tu empresa primero.');
         return;
       }
 
@@ -363,20 +425,65 @@ export function App() {
     showToast(`Interfaz aplicada: ${ROLE_LABELS[selected] || selected}`);
   };
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setAuthNotice('');
     setAuthLoading(true);
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: authEmail.trim(),
-      password: authPassword,
-    });
-    setAuthLoading(false);
-    if (error || !data.session?.user) {
-      setAuthError(error?.message || 'No se pudo iniciar sesión.');
+
+    const email = authEmail.trim();
+    const password = authPassword;
+
+    if (authMode === 'login') {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      setAuthLoading(false);
+      if (error || !data.session?.user) {
+        setAuthError(error?.message || 'No se pudo iniciar sesión.');
+        return;
+      }
+      await bootSession(data.session.user);
       return;
     }
-    await bootSession(data.session.user);
+
+    const companyName = companyNameInput.trim();
+    const fullName = fullNameInput.trim() || 'Administrador';
+    if (!companyName) {
+      setAuthLoading(false);
+      setAuthError('Escribe el nombre de la empresa.');
+      return;
+    }
+
+    savePendingRegistration(companyName, fullName);
+
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) {
+      setAuthLoading(false);
+      setAuthError(error.message || 'No se pudo crear la cuenta.');
+      return;
+    }
+
+    if (!data.session || !data.user) {
+      setAuthLoading(false);
+      setAuthNotice(
+        'Cuenta creada. Revisa tu correo para confirmar y luego inicia sesión para activar tu empresa.'
+      );
+      setAuthMode('login');
+      return;
+    }
+
+    const { error: rpcError } = await supabase.rpc('register_company_admin', {
+      p_company_name: companyName,
+      p_full_name: fullName,
+    });
+    setAuthLoading(false);
+
+    if (rpcError) {
+      setAuthError(`Cuenta creada, pero falló el vínculo de empresa: ${rpcError.message}`);
+      return;
+    }
+
+    clearPendingRegistration();
+    await bootSession(data.user, { companyName, fullName });
   };
 
   const handleLogout = async () => {
@@ -551,7 +658,7 @@ export function App() {
   if (!sessionUser || !profile) {
     return (
       <section className="min-h-screen flex items-center justify-center p-4">
-        <form onSubmit={handleLogin} className="lc-card w-full max-w-md p-6 space-y-4">
+        <form onSubmit={handleAuthSubmit} className="lc-card w-full max-w-md p-6 space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold">
               LC
@@ -561,13 +668,69 @@ export function App() {
               <p className="text-xs text-slate-500">Acceso corporativo en la nube (Supabase)</p>
             </div>
           </div>
+
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError('');
+              }}
+              className={`py-1.5 rounded-lg text-xs font-semibold transition ${
+                authMode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              Iniciar sesión
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('register');
+                setAuthError('');
+                setAuthNotice('');
+              }}
+              className={`py-1.5 rounded-lg text-xs font-semibold transition ${
+                authMode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              Registrar empresa
+            </button>
+          </div>
+
           <div className="space-y-3">
+            {authMode === 'register' && (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nombre de la empresa</label>
+                  <input
+                    type="text"
+                    required
+                    value={companyNameInput}
+                    onChange={(e) => setCompanyNameInput(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
+                    placeholder="Ej: Bodega Sur SpA"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tu nombre completo</label>
+                  <input
+                    type="text"
+                    required
+                    value={fullNameInput}
+                    onChange={(e) => setFullNameInput(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
+                    placeholder="Ej: Camila Rojas"
+                  />
+                </div>
+              </>
+            )}
+
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Correo corporativo</label>
               <input
                 type="email"
                 required
-                autoComplete="username"
+                autoComplete={authMode === 'login' ? 'username' : 'email'}
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
@@ -579,16 +742,24 @@ export function App() {
               <input
                 type="password"
                 required
-                autoComplete="current-password"
+                minLength={6}
+                autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
-                placeholder="••••••••"
+                placeholder="Mínimo 6 caracteres"
               />
             </div>
             <button type="submit" disabled={authLoading} className="lc-btn-primary w-full text-sm font-semibold">
-              {authLoading ? 'Ingresando...' : 'Ingresar a la torre'}
+              {authLoading
+                ? authMode === 'login'
+                  ? 'Ingresando...'
+                  : 'Registrando empresa...'
+                : authMode === 'login'
+                  ? 'Ingresar a la torre'
+                  : 'Crear empresa y cuenta'}
             </button>
+            {authNotice && <p className="text-xs font-semibold text-emerald-700">{authNotice}</p>}
             {authError && <p className="text-xs font-semibold text-rose-700">{authError}</p>}
           </div>
         </form>
@@ -596,7 +767,6 @@ export function App() {
     );
   }
 
-  // Nombre de empresa vinculado al perfil (futuro: registro de empresa)
   const companyName = profile.organizations?.name || 'Empresa';
   const orgId = profile.org_id;
   const isMenu = currentTab === 'menu';
