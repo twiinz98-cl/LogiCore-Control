@@ -82,28 +82,38 @@ const ROLE_LABELS: Record<string, string> = {
   operator: 'Operario',
 };
 
+const ROLE_SHORT: Record<string, string> = {
+  admin: 'Admin',
+  supervisor: 'Supervisor',
+  operator: 'Operario',
+};
+
 const ROLE_OPTIONS: Array<{
   key: RoleKey;
   title: string;
   subtitle: string;
+  modulesCount: string;
   entryTab: TabId;
 }> = [
   {
     key: 'operator',
     title: 'Operario (Piso / RF)',
     subtitle: 'Entra directo a Terminal RF y Seguridad',
+    modulesCount: '2 módulos',
     entryTab: 'terminal',
   },
   {
     key: 'supervisor',
     title: 'Supervisor (Jefe de turno)',
-    subtitle: 'Entra a Centro de Comando, Flujo y Operarios',
+    subtitle: 'Entra a Centro de Comando, Flujo, Operarios y Reportes',
+    modulesCount: '4 módulos',
     entryTab: 'dashboard',
   },
   {
     key: 'admin',
     title: 'Administrador (Cuenta)',
     subtitle: 'Acceso completo a módulos y reportes',
+    modulesCount: '6 módulos',
     entryTab: 'menu',
   },
 ];
@@ -198,6 +208,15 @@ export function App() {
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!roleGateOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setRoleGateOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [roleGateOpen]);
 
   const loadCloudState = useCallback(async (orgId: string) => {
     const [ordersRes, rfRes, alertsRes, profilesRes] = await Promise.all([
@@ -318,6 +337,8 @@ export function App() {
       : profile?.role === 'supervisor' || profile?.role === 'operator'
         ? profile.role
         : 'operator';
+
+  const isPreviewMismatch = Boolean(profile && profile.role !== effectiveRole);
 
   const applySelectedRole = (selected: RoleKey) => {
     setPreviewRole(selected);
@@ -587,7 +608,7 @@ export function App() {
   const visibleMenuItems = menuItems.filter((m) => m.roles.includes(effectiveRole));
 
   const titles: Record<TabId, string> = {
-    menu: 'Menú de Módulos',
+    menu: 'Menú',
     dashboard: 'Centro de Comando',
     flow: 'Flujo Logístico',
     operators: 'Operarios',
@@ -611,16 +632,22 @@ export function App() {
               <div className="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-xs">
                 LC
               </div>
-              <span className="font-display font-bold text-slate-900 text-sm truncate">
+              <span className="font-display font-bold text-slate-900 text-sm truncate max-w-[110px] sm:max-w-none">
                 {titles[currentTab]}
               </span>
             </button>
             <button
               type="button"
               onClick={() => setRoleGateOpen(true)}
-              className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-300 shrink-0"
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
+                isPreviewMismatch
+                  ? 'bg-amber-100 text-amber-950 border-amber-400'
+                  : 'bg-amber-50 text-amber-900 border-amber-300'
+              }`}
             >
-              Rol: {ROLE_LABELS[effectiveRole] || effectiveRole}
+              <span className="sm:hidden">{ROLE_SHORT[effectiveRole] || effectiveRole}</span>
+              <span className="hidden sm:inline">Rol: {ROLE_LABELS[effectiveRole] || effectiveRole}</span>
+              {isPreviewMismatch && <span className="opacity-75">· Vista</span>}
             </button>
           </div>
 
@@ -635,18 +662,15 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => setCurrentTab('menu')}
-              aria-current={isMenu ? 'page' : undefined}
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 ${
-                isMenu
-                  ? 'border-blue-200 bg-blue-50 text-blue-700'
-                  : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5 text-blue-600" />
-              <span>Menú</span>
-            </button>
+            {!isMenu && (
+              <button
+                onClick={() => setCurrentTab('menu')}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1"
+              >
+                <LayoutGrid className="w-3.5 h-3.5 text-blue-600" />
+                <span>Menú</span>
+              </button>
+            )}
             <button
               onClick={() => void handleLogout()}
               className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 flex items-center gap-1"
@@ -798,34 +822,55 @@ export function App() {
             </div>
 
             {roleGateOpen && (
-              <div className="absolute inset-0 z-20 backdrop-blur-md bg-slate-900/35 flex items-center justify-center p-4">
-                <div className="lc-card w-full max-w-md p-5 space-y-3 shadow-2xl border border-white/70 bg-white/95">
-                  <div className="space-y-1">
-                    <p className="text-[11px] font-mono uppercase text-slate-500">{orgName}</p>
-                    <h3 className="font-display font-bold text-base text-slate-900">
-                      Selecciona el rol para esta interfaz
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Define qué módulos ves al entrar. Los permisos reales de escritura los controla Supabase.
-                    </p>
+              <div
+                onClick={() => setRoleGateOpen(false)}
+                className="absolute inset-0 z-20 backdrop-blur-md bg-slate-900/35 flex items-center justify-center p-4"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="lc-card w-full max-w-md p-5 space-y-3.5 shadow-2xl border border-white/80 bg-white/95"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <p className="text-[11px] font-mono uppercase text-slate-500">{orgName}</p>
+                      <h3 className="font-display font-bold text-base text-slate-900">
+                        Selecciona el rol para esta interfaz
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRoleGateOpen(false)}
+                      aria-label="Cerrar selector de rol"
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
+                  <p className="text-xs text-slate-500">
+                    Cambia la vista de módulos al entrar. Los permisos reales de escritura los controla Supabase.
+                  </p>
                   <div className="space-y-2">
                     {ROLE_OPTIONS.map((opt) => (
                       <button
                         key={opt.key}
                         type="button"
                         onClick={() => applySelectedRole(opt.key)}
-                        className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-2 ${
+                        className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
                           effectiveRole === opt.key
                             ? 'border-blue-500 bg-blue-50/70'
                             : 'border-slate-200 bg-white hover:bg-slate-50'
                         }`}
                       >
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-sm font-bold text-slate-900">{opt.title}</p>
                           <p className="text-xs text-slate-500">{opt.subtitle}</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-600 shrink-0" />
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                            {opt.modulesCount}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-slate-600" />
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -1320,7 +1365,7 @@ export function App() {
                 </button>
               </div>
             </div>
-         `` </div>
+          </div>
         </div>
       )}
     </div>
