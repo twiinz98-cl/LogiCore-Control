@@ -32,6 +32,13 @@ interface ProfileData {
   organizations?: { name?: string | null } | null;
 }
 
+interface ActiveWorker {
+  id: string;
+  worker_code: string;
+  full_name: string;
+  role: string;
+}
+
 interface OrderRow {
   id: string;
   code: string;
@@ -45,6 +52,8 @@ interface RfEventRow {
   event_type: string;
   pallets: number;
   created_at: string;
+  worker_code?: string | null;
+  worker_name?: string | null;
 }
 
 interface AlertRow {
@@ -70,6 +79,7 @@ interface ChecklistItem {
 
 const CHECKLIST_KEY = 'logicore_cloud_checklist_v1';
 const PENDING_REG_KEY = 'logicore_pending_company_reg_v1';
+const ACTIVE_WORKER_KEY = 'logicore_active_worker_v1';
 const STAGES_FLOW: StageKey[] = ['reception', 'picking', 'dispatch'];
 const STAGE_LABELS: Record<string, string> = {
   reception: 'Recepción',
@@ -100,7 +110,7 @@ const ROLE_OPTIONS: Array<{
   {
     key: 'operator',
     title: 'Operario (Piso / RF)',
-    subtitle: 'Entra directo a Terminal RF y Seguridad',
+    subtitle: 'Entra directo a Terminal RF y Seguridad con tu ID',
     modulesCount: '2 módulos',
     entryTab: 'terminal',
   },
@@ -199,6 +209,32 @@ function clearPendingRegistration() {
   }
 }
 
+function saveActiveWorker(worker: ActiveWorker | null) {
+  try {
+    if (!worker) {
+      localStorage.removeItem(ACTIVE_WORKER_KEY);
+    } else {
+      localStorage.setItem(ACTIVE_WORKER_KEY, JSON.stringify(worker));
+    }
+  } catch {
+    // Ignora errores de cuota
+  }
+}
+
+function loadActiveWorker(): ActiveWorker | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_WORKER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.worker_code === 'string' && typeof parsed.full_name === 'string') {
+      return parsed as ActiveWorker;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function escapeCsvField(value: unknown): string {
   const str = String(value ?? '');
   const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
@@ -218,6 +254,12 @@ export function App() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [previewRole, setPreviewRole] = useState<RoleKey>('admin');
   const [roleGateOpen, setRoleGateOpen] = useState(false);
+
+  const [activeWorker, setActiveWorker] = useState<ActiveWorker | null>(() => loadActiveWorker());
+  const [workerGateStep, setWorkerGateStep] = useState(false);
+  const [workerCodeInput, setWorkerCodeInput] = useState('');
+  const [workerError, setWorkerError] = useState('');
+  const [workerLoading, setWorkerLoading] = useState(false);
 
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [companyNameInput, setCompanyNameInput] = useState('');
@@ -298,7 +340,11 @@ export function App() {
   useEffect(() => {
     if (!roleGateOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setRoleGateOpen(false);
+      if (e.key === 'Escape') {
+        setRoleGateOpen(false);
+        setWorkerGateStep(false);
+        setWorkerError('');
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -314,7 +360,7 @@ export function App() {
         .limit(50),
       supabase
         .from('rf_events')
-        .select('id, event_type, pallets, created_at')
+        .select('id, event_type, pallets, created_at, worker_code, worker_name')
         .eq('org_id', orgId)
         .order('created_at', { ascending: false })
         .limit(30),
@@ -388,6 +434,7 @@ export function App() {
           : 'operator';
       setPreviewRole(initialRole);
       setCurrentTab('menu');
+      setWorkerGateStep(false);
       setRoleGateOpen(true);
       await loadCloudState(normalized.org_id);
     },
@@ -447,11 +494,64 @@ export function App() {
   const isPreviewMismatch = Boolean(profile && profile.role !== effectiveRole);
 
   const applySelectedRole = (selected: RoleKey) => {
+    if (selected === 'operator') {
+      setWorkerError('');
+      setWorkerCodeInput(activeWorker?.worker_code || '');
+      setWorkerGateStep(true);
+      return;
+    }
+    setActiveWorker(null);
+    saveActiveWorker(null);
+    setWorkerGateStep(false);
     setPreviewRole(selected);
     setRoleGateOpen(false);
     const option = ROLE_OPTIONS.find((r) => r.key === selected);
     setCurrentTab(option ? option.entryTab : 'menu');
     showToast(`Interfaz aplicada: ${ROLE_LABELS[selected] || selected}`);
+  };
+
+  const handleValidateWorker = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile) return;
+    const code = workerCodeInput.trim().toUpperCase();
+    if (!code) {
+      setWorkerError('Ingresa tu ID de operario (ej: OP-01).');
+      return;
+    }
+
+    setWorkerLoading(true);
+    setWorkerError('');
+    const { data, error } = await supabase
+      .from('company_workers')
+      .select('id, worker_code, full_name, role, active')
+      .eq('org_id', profile.org_id)
+      .eq('worker_code', code)
+      .eq('active', true)
+      .maybeSingle();
+    setWorkerLoading(false);
+
+    if (error) {
+      setWorkerError(`Error al validar ID: ${error.message}`);
+      return;
+    }
+    if (!data) {
+      setWorkerError('ID no encontrado o inactivo en esta empresa.');
+      return;
+    }
+
+    const worker: ActiveWorker = {
+      id: data.id,
+      worker_code: data.worker_code,
+      full_name: data.full_name,
+      role: data.role,
+    };
+    setActiveWorker(worker);
+    saveActiveWorker(worker);
+    setPreviewRole('operator');
+    setWorkerGateStep(false);
+    setRoleGateOpen(false);
+    setCurrentTab('terminal');
+    showToast(`Operario acreditado: ${worker.full_name} (${worker.worker_code})`);
   };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -519,6 +619,9 @@ export function App() {
     await supabase.auth.signOut();
     setSessionUser(null);
     setProfile(null);
+    setActiveWorker(null);
+    saveActiveWorker(null);
+    setWorkerGateStep(false);
     setPreviewRole('admin');
     setRoleGateOpen(false);
     setOrders([]);
@@ -617,13 +720,22 @@ export function App() {
 
   const submitTerminalAction = async () => {
     if (!profile || !canEditTab(effectiveRole, 'terminal')) return;
+    if (effectiveRole === 'operator' && !activeWorker) {
+      setWorkerError('Acredita tu ID de operario antes de registrar.');
+      setWorkerGateStep(true);
+      setRoleGateOpen(true);
+      return;
+    }
+
     const pallets = Math.max(1, Number(termPallets) || 1);
     const detail = termDetail.trim();
+    const workerTag = activeWorker ? `${activeWorker.full_name} (${activeWorker.worker_code})` : null;
 
     if (termType === 'alerta') {
+      const alertText = detail || 'Incidencia RF';
       const { error } = await supabase.from('alerts').insert({
         org_id: profile.org_id,
-        message: detail || 'Incidencia RF',
+        message: workerTag ? `${alertText} · ${workerTag}` : alertText,
         severity: 'high',
         resolved: false,
       });
@@ -636,6 +748,8 @@ export function App() {
       const { error } = await supabase.from('rf_events').insert({
         org_id: profile.org_id,
         operator_id: profile.id,
+        worker_code: activeWorker?.worker_code || null,
+        worker_name: activeWorker?.full_name || profile.full_name || null,
         event_type: termType,
         pallets,
       });
@@ -643,7 +757,11 @@ export function App() {
         showToast(`Error RF: ${error.message}`);
         return;
       }
-      showToast(`Registrado (${pallets} pallet/s)`);
+      showToast(
+        activeWorker
+          ? `Registrado por ${activeWorker.worker_code} (${pallets} pallet/s)`
+          : `Registrado (${pallets} pallet/s)`
+      );
     }
     setTermDetail('');
     await loadCloudState(profile.org_id);
@@ -872,7 +990,10 @@ export function App() {
             {isMenu && (
               <button
                 type="button"
-                onClick={() => setRoleGateOpen(true)}
+                onClick={() => {
+                  setWorkerGateStep(false);
+                  setRoleGateOpen(true);
+                }}
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
                   isPreviewMismatch
                     ? 'bg-amber-100 text-amber-950 border-amber-400'
@@ -881,6 +1002,9 @@ export function App() {
               >
                 <span className="sm:hidden">{ROLE_SHORT[effectiveRole] || effectiveRole}</span>
                 <span className="hidden sm:inline">Rol: {ROLE_LABELS[effectiveRole] || effectiveRole}</span>
+                {activeWorker && effectiveRole === 'operator' && (
+                  <span className="font-mono opacity-80">· {activeWorker.worker_code}</span>
+                )}
                 {isPreviewMismatch && <span className="opacity-75">· Vista</span>}
               </button>
             )}
@@ -952,11 +1076,17 @@ export function App() {
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center gap-2 font-semibold text-white">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                    <span>{ROLE_LABELS[effectiveRole] || effectiveRole}</span>
+                    <span>
+                      {ROLE_LABELS[effectiveRole] || effectiveRole}
+                      {activeWorker && effectiveRole === 'operator' ? ` · ${activeWorker.worker_code}` : ''}
+                    </span>
                   </div>
                   <p className="font-mono text-xs text-slate-400">v2.0-cloud · {clockShort}</p>
                   <button
-                    onClick={() => setRoleGateOpen(true)}
+                    onClick={() => {
+                      setWorkerGateStep(false);
+                      setRoleGateOpen(true);
+                    }}
                     className="text-xs text-amber-300 hover:underline block"
                   >
                     Cambiar rol de interfaz
@@ -1042,7 +1172,11 @@ export function App() {
 
         {roleGateOpen && (
           <div
-            onClick={() => setRoleGateOpen(false)}
+            onClick={() => {
+              setRoleGateOpen(false);
+              setWorkerGateStep(false);
+              setWorkerError('');
+            }}
             onTouchMove={(e) => e.preventDefault()}
             className="fixed inset-0 z-40 overflow-hidden backdrop-blur-md bg-slate-900/40 flex items-center justify-center p-4"
           >
@@ -1054,46 +1188,92 @@ export function App() {
                 <div className="space-y-0.5">
                   <p className="text-[11px] font-mono uppercase text-slate-500">{companyName}</p>
                   <h3 className="font-display font-bold text-base text-slate-900">
-                    Selecciona el rol para esta interfaz
+                    {workerGateStep ? 'Ingresa tu ID de operario' : 'Selecciona el rol para esta interfaz'}
                   </h3>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setRoleGateOpen(false)}
+                  onClick={() => {
+                    setRoleGateOpen(false);
+                    setWorkerGateStep(false);
+                    setWorkerError('');
+                  }}
                   aria-label="Cerrar selector de rol"
                   className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs text-slate-500">
-                Cambia la vista de módulos al entrar. Los permisos reales de escritura los controla Supabase.
-              </p>
-              <div className="space-y-2">
-                {ROLE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => applySelectedRole(opt.key)}
-                    className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
-                      effectiveRole === opt.key
-                        ? 'border-blue-500 bg-blue-50/70'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900">{opt.title}</p>
-                      <p className="text-xs text-slate-500">{opt.subtitle}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                        {opt.modulesCount}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-slate-600" />
-                    </div>
-                  </button>
-                ))}
-              </div>
+
+              {!workerGateStep ? (
+                <>
+                  <p className="text-xs text-slate-500">
+                    Cambia la vista de módulos al entrar. Si eliges Operario, se te pedirá tu ID enrolado por la empresa.
+                  </p>
+                  <div className="space-y-2">
+                    {ROLE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => applySelectedRole(opt.key)}
+                        className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
+                          effectiveRole === opt.key
+                            ? 'border-blue-500 bg-blue-50/70'
+                            : 'border-slate-200 bg-white hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900">{opt.title}</p>
+                          <p className="text-xs text-slate-500">{opt.subtitle}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                            {opt.modulesCount}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-slate-600" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <form onSubmit={(e) => void handleValidateWorker(e)} className="space-y-3">
+                  <p className="text-xs text-slate-500">
+                    Escribe el código asignado por tu empresa para acreditar quién registra los movimientos en Terminal RF.
+                  </p>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">ID / Código de operario</label>
+                    <input
+                      type="text"
+                      autoFocus
+                      value={workerCodeInput}
+                      onChange={(e) => setWorkerCodeInput(e.target.value)}
+                      placeholder="Ej: OP-01"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono uppercase focus:bg-white focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+                  {workerError && <p className="text-xs font-semibold text-rose-700">{workerError}</p>}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkerGateStep(false);
+                        setWorkerError('');
+                      }}
+                      className="lc-btn-secondary px-3 py-2 text-xs font-semibold"
+                    >
+                      Volver
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={workerLoading}
+                      className="lc-btn-primary px-4 py-2 text-xs font-semibold"
+                    >
+                      {workerLoading ? 'Validando...' : 'Entrar a Terminal RF'}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         )}
@@ -1417,7 +1597,11 @@ export function App() {
               <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-3">
                 <div>
                   <h3 className="font-display font-bold text-sm">Terminal Operario RF</h3>
-                  <p className="text-[11px] text-slate-300">Escribe directo en Supabase</p>
+                  <p className="text-[11px] text-slate-300">
+                    {activeWorker
+                      ? `${activeWorker.full_name} (${activeWorker.worker_code})`
+                      : 'Escribe directo en Supabase'}
+                  </p>
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-[11px] font-mono font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
@@ -1429,6 +1613,28 @@ export function App() {
                 </div>
               </div>
               <div className="p-4 space-y-3">
+                {effectiveRole === 'operator' && (
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs">
+                    <span className="text-blue-900 font-semibold truncate">
+                      {activeWorker
+                        ? `Operando como: ${activeWorker.worker_code}`
+                        : 'Sin ID acreditado'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkerCodeInput(activeWorker?.worker_code || '');
+                        setWorkerError('');
+                        setWorkerGateStep(true);
+                        setRoleGateOpen(true);
+                      }}
+                      className="text-blue-700 font-bold hover:underline shrink-0"
+                    >
+                      Cambiar ID
+                    </button>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Tipo de registro</label>
                   <select
@@ -1485,11 +1691,12 @@ export function App() {
                     }`}
                   >
                     {rfEvents.slice(0, 8).map((r) => (
-                      <div key={r.id} className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex justify-between">
-                        <span>
+                      <div key={r.id} className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex justify-between gap-2">
+                        <span className="truncate">
                           {r.event_type} ({r.pallets} pallets)
+                          {r.worker_code ? ` · ${r.worker_code}` : ''}
                         </span>
-                        <span className="text-slate-400">
+                        <span className="text-slate-400 shrink-0">
                           {new Date(r.created_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
