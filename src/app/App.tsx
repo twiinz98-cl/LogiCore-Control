@@ -596,7 +596,8 @@ export function App() {
     );
   }
 
-  const orgName = profile.organizations?.name || 'Empresa';
+  // Nombre de empresa vinculado al perfil (futuro: registro de empresa)
+  const companyName = profile.organizations?.name || 'Empresa';
   const orgId = profile.org_id;
   const isMenu = currentTab === 'menu';
   const canEditDashboard = canEditTab(effectiveRole, 'dashboard');
@@ -655,23 +656,25 @@ export function App() {
               <div className="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-xs shrink-0">
                 LC
               </div>
-              <span className="font-display font-bold text-slate-900 text-sm truncate max-w-[92px] sm:max-w-none">
+              <span className="font-display font-bold text-slate-900 text-sm truncate max-w-[140px] sm:max-w-none">
                 {titles[currentTab]}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setRoleGateOpen(true)}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
-                isPreviewMismatch
-                  ? 'bg-amber-100 text-amber-950 border-amber-400'
-                  : 'bg-amber-50 text-amber-900 border-amber-300'
-              }`}
-            >
-              <span className="sm:hidden">{ROLE_SHORT[effectiveRole] || effectiveRole}</span>
-              <span className="hidden sm:inline">Rol: {ROLE_LABELS[effectiveRole] || effectiveRole}</span>
-              {isPreviewMismatch && <span className="opacity-75">· Vista</span>}
-            </button>
+            {isMenu && (
+              <button
+                type="button"
+                onClick={() => setRoleGateOpen(true)}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
+                  isPreviewMismatch
+                    ? 'bg-amber-100 text-amber-950 border-amber-400'
+                    : 'bg-amber-50 text-amber-900 border-amber-300'
+                }`}
+              >
+                <span className="sm:hidden">{ROLE_SHORT[effectiveRole] || effectiveRole}</span>
+                <span className="hidden sm:inline">Rol: {ROLE_LABELS[effectiveRole] || effectiveRole}</span>
+                {isPreviewMismatch && <span className="opacity-75">· Vista</span>}
+              </button>
+            )}
           </div>
 
           <div className="hidden md:flex items-center gap-2 text-xs shrink-0">
@@ -734,7 +737,7 @@ export function App() {
                       <br />
                       Control
                     </h2>
-                    <p className="text-sm text-slate-300 mt-2 font-medium">{orgName}</p>
+                    <p className="text-sm text-slate-300 mt-2 font-medium">{companyName}</p>
                   </div>
                 </div>
                 <div className="space-y-2 text-sm">
@@ -777,18 +780,6 @@ export function App() {
             </div>
 
             <div className="flex lg:hidden flex-col gap-2.5 flex-1 min-h-0 justify-between">
-              <div className="flex items-center justify-between gap-2 shrink-0">
-                <div className="min-w-0">
-                  <p className="text-xs text-slate-700 font-semibold truncate">
-                    {orgName} · {ROLE_LABELS[effectiveRole] || effectiveRole}
-                  </p>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-mono font-semibold shrink-0">
-                  <span>{palletsDone} / {palletsMeta}</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                </div>
-              </div>
-
               <div className={`grid grid-cols-2 ${mobileRowsClass} gap-2.5 flex-1 min-h-0`}>
                 {visibleMenuItems.map((item) => {
                   const Icon = item.icon;
@@ -802,7 +793,7 @@ export function App() {
                           : item.id === 'safety'
                             ? `${hsePct}%`
                             : item.id === 'terminal'
-                              ? 'RF'
+                              ? `${palletsDone}/${palletsMeta}`
                               : 'CSV';
                   return (
                     <button
@@ -830,18 +821,9 @@ export function App() {
                 })}
               </div>
 
-              <div className="futuristic-footer px-3.5 py-2.5 flex items-center justify-between text-xs shrink-0">
-                <div className="flex items-center gap-2 font-medium">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  <span>Nube activa · {clockShort}</span>
-                </div>
-                <button
-                  onClick={() => void handleLogout()}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 font-semibold"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Salir
-                </button>
+              <div className="max-w-[290px] w-full mx-auto px-4 py-2 rounded-2xl bg-gradient-to-r from-slate-200/80 via-slate-300/75 to-slate-200/80 backdrop-blur-md border border-white/60 shadow-[0_8px_24px_rgba(15,23,42,0.12)] flex items-center justify-between gap-3 text-xs text-slate-700 shrink-0">
+                <span className="font-semibold truncate">{companyName}</span>
+                <span className="font-mono text-[11px] text-slate-600 shrink-0">{clockShort}</span>
               </div>
             </div>
           </section>
@@ -859,7 +841,7 @@ export function App() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-0.5">
-                  <p className="text-[11px] font-mono uppercase text-slate-500">{orgName}</p>
+                  <p className="text-[11px] font-mono uppercase text-slate-500">{companyName}</p>
                   <h3 className="font-display font-bold text-base text-slate-900">
                     Selecciona el rol para esta interfaz
                   </h3>
@@ -1065,7 +1047,7 @@ export function App() {
                   {filteredOrders.map((o) => (
                     <tr key={o.id}>
                       <td className="py-2.5 px-4 font-mono text-xs font-bold text-blue-700">{o.code}</td>
-                      <td className="py-2.5 px-4 text-slate-700">{orgName}</td>
+                      <td className="py-2.5 px-4 text-slate-700">{companyName}</td>
                       <td className="py-2.5 px-4 font-mono text-xs">{o.pallet_count}</td>
                       <td className="py-2.5 px-4">
                         <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
@@ -1197,14 +1179,19 @@ export function App() {
         {currentTab === 'terminal' && (
           <section className="fade-in">
             <div className="max-w-md mx-auto lc-card overflow-hidden">
-              <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+              <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-3">
                 <div>
                   <h3 className="font-display font-bold text-sm">Terminal Operario RF</h3>
                   <p className="text-[11px] text-slate-300">Escribe directo en Supabase</p>
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                  En línea
-                </span>
+                <div className="text-right shrink-0">
+                  <span className="text-[11px] font-mono font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                    {palletsDone} / {palletsMeta}
+                  </span>
+                  <div className="w-20 bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1.5">
+                    <div className="bg-emerald-400 h-full rounded-full" style={{ width: `${palletsPct}%` }} />
+                  </div>
+                </div>
               </div>
               <div className="p-4 space-y-3">
                 <div>
