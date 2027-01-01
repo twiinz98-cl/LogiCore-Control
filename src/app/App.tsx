@@ -107,7 +107,7 @@ const ROLE_OPTIONS: Array<{
   {
     key: 'supervisor',
     title: 'Supervisor (Jefe de turno)',
-    subtitle: 'Entra a Centro de Comando, Flujo, Operarios y Reportes',
+    subtitle: 'Entra a Torre de Turno, Flujo, Operarios y Reportes',
     modulesCount: '4 módulos',
     entryTab: 'dashboard',
   },
@@ -127,6 +127,30 @@ const DEFAULT_CHECKLIST: ChecklistItem[] = [
   { id: 4, label: 'Film stretch y esquineros disponibles', done: false },
   { id: 5, label: 'Lectores RF cargados al 100%', done: false },
 ];
+
+function useNeedsScroll(ref: React.RefObject<HTMLElement | null>, dep: unknown) {
+  const [needsScroll, setNeedsScroll] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const check = () => {
+      setNeedsScroll(el.scrollHeight > el.clientHeight + 2);
+    };
+
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    window.addEventListener('resize', check);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', check);
+    };
+  }, [ref, dep]);
+
+  return needsScroll;
+}
 
 function loadInitialChecklist(): ChecklistItem[] {
   try {
@@ -232,7 +256,12 @@ export function App() {
   const [resolvingAlertId, setResolvingAlertId] = useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
+  const alertsScrollRef = useRef<HTMLDivElement | null>(null);
+  const rfScrollRef = useRef<HTMLDivElement | null>(null);
   const palletsMeta = 450;
+
+  const alertsNeedScroll = useNeedsScroll(alertsScrollRef, alerts.length);
+  const rfNeedScroll = useNeedsScroll(rfScrollRef, rfEvents.length);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -801,7 +830,7 @@ export function App() {
     tone: string;
     roles: RoleKey[];
   }> = [
-    { id: 'dashboard', title: 'Centro de Comando', shortLabel: 'Centro', desc: 'KPIs y alertas', icon: Activity, iconClass: 'text-blue-400', tone: 'tone-blue', roles: ['admin', 'supervisor'] },
+    { id: 'dashboard', title: 'Torre de Turno', shortLabel: 'Torre', desc: 'Pulso, KPIs y alertas', icon: Activity, iconClass: 'text-blue-400', tone: 'tone-blue', roles: ['admin', 'supervisor'] },
     { id: 'flow', title: 'Flujo Logístico', shortLabel: 'Flujo', desc: 'Órdenes en curso', icon: Workflow, iconClass: 'text-violet-400', tone: 'tone-purple', roles: ['admin', 'supervisor'] },
     { id: 'operators', title: 'Operarios', shortLabel: 'Operarios', desc: 'Dotación del turno', icon: Users, iconClass: 'text-emerald-400', tone: 'tone-green', roles: ['admin', 'supervisor'] },
     { id: 'safety', title: 'Seguridad', shortLabel: 'Seguridad', desc: 'Checklist y normas', icon: ShieldCheck, iconClass: 'text-amber-400', tone: 'tone-amber', roles: ['admin', 'operator'] },
@@ -819,7 +848,7 @@ export function App() {
 
   const titles: Record<TabId, string> = {
     menu: 'Menú',
-    dashboard: 'Centro de Comando',
+    dashboard: 'Torre de Turno',
     flow: 'Flujo Logístico',
     operators: 'Operarios',
     safety: 'Seguridad y Normas',
@@ -1076,13 +1105,21 @@ export function App() {
         {currentTab === 'dashboard' && (
           <section className="fade-in space-y-3 sm:space-y-4">
             <div className="lc-card p-3.5 sm:p-4 flex flex-col">
-              <div className="flex items-center justify-between mb-2.5">
-                <h3 className="font-display font-bold text-slate-900 text-sm sm:text-base">Alertas del turno</h3>
-                <span className="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div>
+                  <h3 className="font-display font-bold text-slate-900 text-sm sm:text-base">Bloqueos y alertas del turno</h3>
+                  <p className="text-[11px] text-slate-500">Sincronizado en tiempo real · {orders.length} órdenes activas</p>
+                </div>
+                <span className="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full shrink-0">
                   {alerts.length}
                 </span>
               </div>
-              <div className="space-y-2 overflow-y-auto max-h-56">
+              <div
+                ref={alertsScrollRef}
+                className={`space-y-2 max-h-56 ${
+                  alertsNeedScroll ? 'overflow-y-auto pr-1' : 'overflow-visible'
+                }`}
+              >
                 {alerts.length ? (
                   alerts.map((a) => (
                     <div
@@ -1121,13 +1158,17 @@ export function App() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-slate-500 py-2 text-center">Sin alertas abiertas.</p>
+                  <p className="text-xs text-slate-500 py-2 text-center">Sin alertas abiertas en el turno.</p>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
-              <div className="lc-card p-3 border-t-4 border-t-blue-600">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('terminal')}
+                className="lc-card p-3 border-t-4 border-t-blue-600 text-left hover:border-blue-300 transition"
+              >
                 <span className="text-[11px] font-semibold text-slate-500 uppercase">Pallets RF hoy</span>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="font-mono text-2xl font-bold text-slate-900">{palletsDone}</span>
@@ -1136,9 +1177,13 @@ export function App() {
                 <div className="mt-2 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                   <div className="bg-blue-600 h-full rounded-full" style={{ width: `${palletsPct}%` }} />
                 </div>
-              </div>
+              </button>
 
-              <div className="lc-card p-3 border-t-4 border-t-emerald-500">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('flow')}
+                className="lc-card p-3 border-t-4 border-t-emerald-500 text-left hover:border-emerald-300 transition"
+              >
                 <span className="text-[11px] font-semibold text-slate-500 uppercase">OTIF</span>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span className="font-mono text-2xl font-bold text-slate-900">96.4%</span>
@@ -1146,17 +1191,25 @@ export function App() {
                     Meta 95%
                   </span>
                 </div>
-              </div>
+              </button>
 
-              <div className="lc-card p-3 border-t-4 border-t-indigo-500">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('operators')}
+                className="lc-card p-3 border-t-4 border-t-indigo-500 text-left hover:border-indigo-300 transition"
+              >
                 <span className="text-[11px] font-semibold text-slate-500 uppercase">Operarios</span>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="font-mono text-2xl font-bold text-slate-900">{activeOps}</span>
                   <span className="font-mono text-xs text-slate-500">/ {operators.length}</span>
                 </div>
-              </div>
+              </button>
 
-              <div className="lc-card p-3 border-t-4 border-t-amber-500">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('safety')}
+                className="lc-card p-3 border-t-4 border-t-amber-500 text-left hover:border-amber-300 transition"
+              >
                 <span className="text-[11px] font-semibold text-slate-500 uppercase">Seguridad</span>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span className="font-mono text-2xl font-bold text-slate-900">{hsePct}%</span>
@@ -1164,7 +1217,7 @@ export function App() {
                     {hsePct === 100 ? 'Listo' : 'Pendiente'}
                   </span>
                 </div>
-              </div>
+              </button>
             </div>
           </section>
         )}
@@ -1429,7 +1482,12 @@ export function App() {
                       Refrescar
                     </button>
                   </div>
-                  <div className="space-y-1 text-xs">
+                  <div
+                    ref={rfScrollRef}
+                    className={`space-y-1 text-xs max-h-48 ${
+                      rfNeedScroll ? 'overflow-y-auto pr-1' : 'overflow-visible'
+                    }`}
+                  >
                     {rfEvents.slice(0, 8).map((r) => (
                       <div key={r.id} className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex justify-between">
                         <span>
