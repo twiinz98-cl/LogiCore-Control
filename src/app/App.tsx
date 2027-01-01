@@ -650,12 +650,12 @@ export function App() {
     >
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shrink-0">
         <div className="max-w-7xl mx-auto px-3 lg:px-6 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <button onClick={() => setCurrentTab('menu')} className="flex items-center gap-2 text-left shrink-0">
-              <div className="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-xs">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <button onClick={() => setCurrentTab('menu')} className="flex items-center gap-2 text-left min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center font-mono font-bold text-xs shrink-0">
                 LC
               </div>
-              <span className="font-display font-bold text-slate-900 text-sm truncate max-w-[110px] sm:max-w-none">
+              <span className="font-display font-bold text-slate-900 text-sm truncate max-w-[92px] sm:max-w-none">
                 {titles[currentTab]}
               </span>
             </button>
@@ -674,7 +674,7 @@ export function App() {
             </button>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 text-xs">
+          <div className="hidden md:flex items-center gap-2 text-xs shrink-0">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100">
               OTIF <strong className="font-mono">96.4%</strong>
             </span>
@@ -688,15 +688,16 @@ export function App() {
             {!isMenu && (
               <button
                 onClick={() => setCurrentTab('menu')}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1"
+                aria-label="Ir al menú"
+                className="px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1"
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-blue-600" />
-                <span>Menú</span>
+                <span className="hidden sm:inline">Menú</span>
               </button>
             )}
             <button
               onClick={() => void handleLogout()}
-              className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 flex items-center gap-1"
+              className="px-2 sm:px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 flex items-center gap-1"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Salir</span>
