@@ -82,6 +82,32 @@ const ROLE_LABELS: Record<string, string> = {
   operator: 'Operario',
 };
 
+const ROLE_OPTIONS: Array<{
+  key: RoleKey;
+  title: string;
+  subtitle: string;
+  entryTab: TabId;
+}> = [
+  {
+    key: 'operator',
+    title: 'Operario (Piso / RF)',
+    subtitle: 'Entra directo a Terminal RF y Seguridad',
+    entryTab: 'terminal',
+  },
+  {
+    key: 'supervisor',
+    title: 'Supervisor (Jefe de turno)',
+    subtitle: 'Entra a Centro de Comando, Flujo y Operarios',
+    entryTab: 'dashboard',
+  },
+  {
+    key: 'admin',
+    title: 'Administrador (Cuenta)',
+    subtitle: 'Acceso completo a módulos y reportes',
+    entryTab: 'menu',
+  },
+];
+
 const DEFAULT_CHECKLIST: ChecklistItem[] = [
   { id: 1, label: 'EPP completo (casco, calzado y chaleco reflectante)', done: true },
   { id: 2, label: 'Frenos, luces y bocina de grúas verificados', done: true },
@@ -119,6 +145,8 @@ export function App() {
   const [sessionUser, setSessionUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [previewRole, setPreviewRole] = useState<RoleKey>('admin');
+  const [roleGateOpen, setRoleGateOpen] = useState(false);
+
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
@@ -229,13 +257,14 @@ export function App() {
         organizations: Array.isArray(prof.organizations) ? prof.organizations[0] : prof.organizations,
       };
       setProfile(normalized);
-      setPreviewRole(
+      const initialRole: RoleKey =
         normalized.role === 'admin' || normalized.role === 'supervisor' || normalized.role === 'operator'
           ? normalized.role
-          : 'operator'
-      );
-      await loadCloudState(normalized.org_id);
+          : 'operator';
+      setPreviewRole(initialRole);
       setCurrentTab('menu');
+      setRoleGateOpen(true);
+      await loadCloudState(normalized.org_id);
     },
     [loadCloudState]
   );
@@ -283,7 +312,20 @@ export function App() {
     };
   }, [profile?.org_id, loadCloudState]);
 
-  const effectiveRole = profile?.role === 'admin' ? previewRole : profile?.role || 'operator';
+  const effectiveRole: RoleKey =
+    profile?.role === 'admin'
+      ? previewRole
+      : profile?.role === 'supervisor' || profile?.role === 'operator'
+        ? profile.role
+        : 'operator';
+
+  const applySelectedRole = (selected: RoleKey) => {
+    setPreviewRole(selected);
+    setRoleGateOpen(false);
+    const option = ROLE_OPTIONS.find((r) => r.key === selected);
+    setCurrentTab(option ? option.entryTab : 'menu');
+    showToast(`Interfaz aplicada: ${ROLE_LABELS[selected] || selected}`);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -306,6 +348,7 @@ export function App() {
     setSessionUser(null);
     setProfile(null);
     setPreviewRole('admin');
+    setRoleGateOpen(false);
     setOrders([]);
     setRfEvents([]);
     setAlerts([]);
@@ -525,6 +568,24 @@ export function App() {
   const canEditSafety = canEditTab(effectiveRole, 'safety');
   const canEditTerminal = canEditTab(effectiveRole, 'terminal');
 
+  const menuItems: Array<{
+    id: TabId;
+    title: string;
+    desc: string;
+    icon: typeof LayoutGrid;
+    tone: string;
+    roles: RoleKey[];
+  }> = [
+    { id: 'dashboard', title: 'Centro de Comando', desc: 'KPIs y alertas', icon: LayoutGrid, tone: 'tone-blue', roles: ['admin', 'supervisor'] },
+    { id: 'flow', title: 'Flujo Logístico', desc: 'Órdenes en curso', icon: Workflow, tone: 'tone-purple', roles: ['admin', 'supervisor'] },
+    { id: 'operators', title: 'Operarios', desc: 'Dotación del turno', icon: Users, tone: 'tone-green', roles: ['admin', 'supervisor'] },
+    { id: 'safety', title: 'Seguridad', desc: 'Checklist y normas', icon: ShieldCheck, tone: 'tone-amber', roles: ['admin', 'operator'] },
+    { id: 'terminal', title: 'Terminal', desc: 'Registro rápido RF', icon: Smartphone, tone: 'tone-slate', roles: ['admin', 'operator'] },
+    { id: 'reports', title: 'Reportes', desc: 'Exportar turno', icon: FileSpreadsheet, tone: 'tone-teal', roles: ['admin', 'supervisor'] },
+  ];
+
+  const visibleMenuItems = menuItems.filter((m) => m.roles.includes(effectiveRole));
+
   const titles: Record<TabId, string> = {
     menu: 'Menú de Módulos',
     dashboard: 'Centro de Comando',
@@ -554,21 +615,13 @@ export function App() {
                 {titles[currentTab]}
               </span>
             </button>
-            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
-              {effectiveRole}
-            </span>
-            {profile.role === 'admin' && (
-              <select
-                aria-label="Ver como rol"
-                value={previewRole}
-                onChange={(e) => setPreviewRole(e.target.value as RoleKey)}
-                className="bg-amber-50 border border-amber-300 text-amber-900 rounded-lg px-2 py-1 text-[11px] font-semibold shrink-0"
-              >
-                <option value="admin">Vista: admin</option>
-                <option value="supervisor">Vista: supervisor</option>
-                <option value="operator">Vista: operator</option>
-              </select>
-            )}
+            <button
+              type="button"
+              onClick={() => setRoleGateOpen(true)}
+              className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-300 shrink-0"
+            >
+              Rol: {ROLE_LABELS[effectiveRole] || effectiveRole}
+            </button>
           </div>
 
           <div className="hidden md:flex items-center gap-2 text-xs">
@@ -608,7 +661,7 @@ export function App() {
       <main
         className={
           isMenu
-            ? 'h-[calc(100dvh-3.5rem)] overflow-hidden w-full px-3.5 py-2.5 flex flex-col'
+            ? 'relative h-[calc(100dvh-3.5rem)] overflow-hidden w-full px-3.5 py-2.5 flex flex-col'
             : 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-6'
         }
       >
@@ -639,24 +692,23 @@ export function App() {
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center gap-2 font-semibold text-white">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                    <span>Supabase Sync · {effectiveRole}</span>
+                    <span>{ROLE_LABELS[effectiveRole] || effectiveRole}</span>
                   </div>
                   <p className="font-mono text-xs text-slate-400">v2.0-cloud · {clockShort}</p>
-                  <button onClick={() => void handleLogout()} className="mt-2 text-xs text-rose-300 hover:underline">
+                  <button
+                    onClick={() => setRoleGateOpen(true)}
+                    className="text-xs text-amber-300 hover:underline block"
+                  >
+                    Cambiar rol de interfaz
+                  </button>
+                  <button onClick={() => void handleLogout()} className="text-xs text-rose-300 hover:underline">
                     Cerrar sesión
                   </button>
                 </div>
               </aside>
 
               <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden self-center w-full">
-                {[
-                  { id: 'dashboard' as TabId, title: 'Centro de Comando', desc: 'KPIs y alertas', icon: LayoutGrid, tone: 'tone-blue' },
-                  { id: 'flow' as TabId, title: 'Flujo Logístico', desc: 'Órdenes en curso', icon: Workflow, tone: 'tone-purple' },
-                  { id: 'operators' as TabId, title: 'Operarios', desc: 'Dotación del turno', icon: Users, tone: 'tone-green' },
-                  { id: 'safety' as TabId, title: 'Seguridad', desc: 'Checklist y normas', icon: ShieldCheck, tone: 'tone-amber' },
-                  { id: 'terminal' as TabId, title: 'Terminal', desc: 'Registro rápido RF', icon: Smartphone, tone: 'tone-slate' },
-                  { id: 'reports' as TabId, title: 'Reportes', desc: 'Exportar turno', icon: FileSpreadsheet, tone: 'tone-teal' },
-                ].map((item) => {
+                {visibleMenuItems.map((item) => {
                   const Icon = item.icon;
                   return (
                     <button key={item.id} onClick={() => setCurrentTab(item.id)} className="pc-list-row">
@@ -680,7 +732,7 @@ export function App() {
               <div className="flex items-center justify-between gap-2 shrink-0">
                 <div className="min-w-0">
                   <p className="text-xs text-slate-700 font-semibold truncate">
-                    {orgName} · {effectiveRole}
+                    {orgName} · {ROLE_LABELS[effectiveRole] || effectiveRole}
                   </p>
                 </div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-mono font-semibold shrink-0">
@@ -689,90 +741,45 @@ export function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 grid-rows-3 gap-2.5 flex-1 min-h-0">
-                <button onClick={() => setCurrentTab('dashboard')} className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between">
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="lc-icon-box tone-blue !w-9 !h-9"><LayoutGrid className="w-4 h-4" /></span>
-                    <span className="lc-metric-pill !text-[10px]">{palletsDone} / {palletsMeta}</span>
-                  </div>
-                  <div className="flex items-end justify-between gap-1">
-                    <div className="min-w-0">
-                      <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">Centro de Comando</h4>
-                      <p className="text-[11px] text-slate-500">{alerts.length} alertas</p>
-                    </div>
-                    <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
-                  </div>
-                </button>
-
-                <button onClick={() => setCurrentTab('flow')} className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between">
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="lc-icon-box tone-purple !w-9 !h-9"><Workflow className="w-4 h-4" /></span>
-                    <span className="lc-metric-pill !text-[10px]">{orders.length}</span>
-                  </div>
-                  <div className="flex items-end justify-between gap-1">
-                    <div className="min-w-0">
-                      <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">Flujo Logístico</h4>
-                      <p className="text-[11px] text-slate-500">Órdenes</p>
-                    </div>
-                    <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
-                  </div>
-                </button>
-
-                <button onClick={() => setCurrentTab('operators')} className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between">
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="lc-icon-box tone-green !w-9 !h-9"><Users className="w-4 h-4" /></span>
-                    <span className="lc-metric-pill !text-[10px]">{activeOps}/{operators.length}</span>
-                  </div>
-                  <div className="flex items-end justify-between gap-1">
-                    <div className="min-w-0">
-                      <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">Operarios</h4>
-                      <p className="text-[11px] text-slate-500">Dotación</p>
-                    </div>
-                    <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
-                  </div>
-                </button>
-
-                <button onClick={() => setCurrentTab('safety')} className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between">
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="lc-icon-box tone-amber !w-9 !h-9"><ShieldCheck className="w-4 h-4" /></span>
-                    <span className="lc-metric-pill !text-[10px]">{hsePct}%</span>
-                  </div>
-                  <div className="flex items-end justify-between gap-1">
-                    <div className="min-w-0">
-                      <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">Seguridad</h4>
-                      <p className="text-[11px] text-slate-500">Checklist</p>
-                    </div>
-                    <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
-                  </div>
-                </button>
-
-                <button onClick={() => setCurrentTab('terminal')} className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between">
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="lc-icon-box tone-slate !w-9 !h-9"><Smartphone className="w-4 h-4" /></span>
-                    <span className="lc-metric-pill !text-[10px]">RF</span>
-                  </div>
-                  <div className="flex items-end justify-between gap-1">
-                    <div className="min-w-0">
-                      <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">Terminal</h4>
-                      <p className="text-[11px] text-slate-500">Registro RF</p>
-                    </div>
-                    <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
-                  </div>
-                </button>
-
-                <button onClick={() => setCurrentTab('reports')} className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between">
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="lc-icon-box tone-teal !w-9 !h-9"><FileSpreadsheet className="w-4 h-4" /></span>
-                    <span className="lc-metric-pill !text-[10px]">CSV</span>
-                  </div>
-                  <div className="flex items-end justify-between gap-1">
-                    <div className="min-w-0">
-                      <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">Reportes</h4>
-                      <p className="text-[11px] text-slate-500">Exportar</p>
-                    </div>
-                    <span className="futuristic-arrow !w-6 !h-6 shrink-0"><ArrowRight className="w-3 h-3" /></span>
-                  </div>
-                </button>
+              <div className="grid grid-cols-2 gap-2.5 flex-1 min-h-0 auto-rows-fr">
+                {visibleMenuItems.map((item) => {
+                  const Icon = item.icon;
+                  const metric =
+                    item.id === 'dashboard'
+                      ? `${alerts.length} alertas`
+                      : item.id === 'flow'
+                        ? `${orders.length} órdenes`
+                        : item.id === 'operators'
+                          ? `${activeOps}/${operators.length}`
+                          : item.id === 'safety'
+                            ? `${hsePct}%`
+                            : item.id === 'terminal'
+                              ? 'RF'
+                              : 'CSV';
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => setCurrentTab(item.id)}
+                      className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between"
+                    >
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span className={`lc-icon-box ${item.tone} !w-9 !h-9`}>
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <span className="lc-metric-pill !text-[10px]">{metric}</span>
+                      </div>
+                      <div className="flex items-end justify-between gap-1">
+                        <div className="min-w-0">
+                          <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">{item.title}</h4>
+                          <p className="text-[11px] text-slate-500">{item.desc}</p>
+                        </div>
+                        <span className="futuristic-arrow !w-6 !h-6 shrink-0">
+                          <ArrowRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="futuristic-footer px-3.5 py-2.5 flex items-center justify-between text-xs shrink-0">
@@ -789,6 +796,42 @@ export function App() {
                 </button>
               </div>
             </div>
+
+            {roleGateOpen && (
+              <div className="absolute inset-0 z-20 backdrop-blur-md bg-slate-900/35 flex items-center justify-center p-4">
+                <div className="lc-card w-full max-w-md p-5 space-y-3 shadow-2xl border border-white/70 bg-white/95">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-mono uppercase text-slate-500">{orgName}</p>
+                    <h3 className="font-display font-bold text-base text-slate-900">
+                      Selecciona el rol para esta interfaz
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Define qué módulos ves al entrar. Los permisos reales de escritura los controla Supabase.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    {ROLE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => applySelectedRole(opt.key)}
+                        className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-2 ${
+                          effectiveRole === opt.key
+                            ? 'border-blue-500 bg-blue-50/70'
+                            : 'border-slate-200 bg-white hover:bg-slate-50'
+                        }`}
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">{opt.title}</p>
+                          <p className="text-xs text-slate-500">{opt.subtitle}</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-600 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -809,8 +852,8 @@ export function App() {
                       className="p-2.5 rounded-xl border border-slate-200 border-l-4 border-l-rose-500 bg-rose-50/40 flex items-center justify-between gap-2"
                     >
                       <p className="text-xs font-semibold text-slate-900 min-w-0 break-words">{a.message}</p>
-                      {canEditDashboard && (
-                        confirmingAlertId === a.id ? (
+                      {canEditDashboard &&
+                        (confirmingAlertId === a.id ? (
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
@@ -836,8 +879,7 @@ export function App() {
                           >
                             Resolver
                           </button>
-                        )
-                      )}
+                        ))}
                     </div>
                   ))
                 ) : (
@@ -943,7 +985,7 @@ export function App() {
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
                     <th className="py-2.5 px-4 font-semibold">Código</th>
-                    <th className="py-2.5 px-4 font-semibold">Cliente</th>
+                    <th className="py-2.5 px-4 font-semibold">Organización</th>
                     <th className="py-2.5 px-4 font-semibold">Pallets</th>
                     <th className="py-2.5 px-4 font-semibold">Etapa</th>
                     <th className="py-2.5 px-4 font-semibold text-right">Acción</th>
@@ -953,7 +995,7 @@ export function App() {
                   {filteredOrders.map((o) => (
                     <tr key={o.id}>
                       <td className="py-2.5 px-4 font-mono text-xs font-bold text-blue-700">{o.code}</td>
-                      <td className="py-2.5 px-4 text-slate-700">Cuenta vinculada</td>
+                      <td className="py-2.5 px-4 text-slate-700">{orgName}</td>
                       <td className="py-2.5 px-4 font-mono text-xs">{o.pallet_count}</td>
                       <td className="py-2.5 px-4">
                         <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
@@ -1278,7 +1320,7 @@ export function App() {
                 </button>
               </div>
             </div>
-          </div>
+         `` </div>
         </div>
       )}
     </div>
