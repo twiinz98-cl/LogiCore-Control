@@ -839,12 +839,6 @@ export function App() {
   ];
 
   const visibleMenuItems = menuItems.filter((m) => m.roles.includes(effectiveRole));
-  const mobileRowsClass =
-    visibleMenuItems.length <= 2
-      ? 'grid-rows-1'
-      : visibleMenuItems.length <= 4
-        ? 'grid-rows-2'
-        : 'grid-rows-3';
 
   const titles: Record<TabId, string> = {
     menu: 'Menú',
@@ -932,7 +926,7 @@ export function App() {
         }
       >
         {toastMsg && (
-          <div className="fixed bottom-20 right-4 z-50 flex items-center gap-2 bg-slate-900/95 text-white border border-amber-400/60 px-3.5 py-2 rounded-full text-xs font-medium shadow-lg">
+          <div className="fixed bottom-16 right-4 z-50 flex items-center gap-2 bg-slate-900/95 text-white border border-amber-400/60 px-3.5 py-2 rounded-full text-xs font-medium shadow-lg">
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>{toastMsg}</span>
           </div>
@@ -995,45 +989,47 @@ export function App() {
             </div>
 
             <div className="flex lg:hidden flex-col gap-2.5 flex-1 min-h-0 justify-between">
-              <div className={`grid grid-cols-2 ${mobileRowsClass} gap-2.5 flex-1 min-h-0`}>
-                {visibleMenuItems.map((item) => {
-                  const Icon = item.icon;
-                  const metric =
-                    item.id === 'dashboard'
-                      ? `${alerts.length} alertas`
-                      : item.id === 'flow'
-                        ? `${orders.length} órdenes`
-                        : item.id === 'operators'
-                          ? `${activeOps}/${operators.length}`
-                          : item.id === 'safety'
-                            ? `${hsePct}%`
-                            : item.id === 'terminal'
-                              ? `${palletsDone}/${palletsMeta}`
-                              : 'CSV';
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => setCurrentTab(item.id)}
-                      className="futuristic-tile p-3 h-full min-h-0 text-left flex flex-col justify-between"
-                    >
-                      <div className="flex items-start justify-between gap-1.5">
-                        <span className={`lc-icon-box ${item.tone} !w-9 !h-9`}>
-                          <Icon className="w-4 h-4" />
-                        </span>
-                        <span className="lc-metric-pill !text-[10px]">{metric}</span>
-                      </div>
-                      <div className="flex items-end justify-between gap-1">
-                        <div className="min-w-0">
-                          <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">{item.title}</h4>
-                          <p className="text-[11px] text-slate-500">{item.desc}</p>
+              <div className="flex-1 min-h-0 flex items-center">
+                <div className="w-full grid grid-cols-2 auto-rows-[minmax(112px,148px)] gap-2.5">
+                  {visibleMenuItems.map((item) => {
+                    const Icon = item.icon;
+                    const metric =
+                      item.id === 'dashboard'
+                        ? `${alerts.length} alertas`
+                        : item.id === 'flow'
+                          ? `${orders.length} órdenes`
+                          : item.id === 'operators'
+                            ? `${activeOps}/${operators.length}`
+                            : item.id === 'safety'
+                              ? `${hsePct}%`
+                              : item.id === 'terminal'
+                                ? `${palletsDone}/${palletsMeta}`
+                                : 'CSV';
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setCurrentTab(item.id)}
+                        className="futuristic-tile p-3 h-full text-left flex flex-col justify-between"
+                      >
+                        <div className="flex items-start justify-between gap-1.5">
+                          <span className={`lc-icon-box ${item.tone} !w-9 !h-9`}>
+                            <Icon className="w-4 h-4" />
+                          </span>
+                          <span className="lc-metric-pill !text-[10px]">{metric}</span>
                         </div>
-                        <span className="futuristic-arrow !w-6 !h-6 shrink-0">
-                          <ArrowRight className="w-3 h-3" />
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
+                        <div className="flex items-end justify-between gap-1">
+                          <div className="min-w-0">
+                            <h4 className="font-display font-bold text-slate-900 text-xs leading-snug">{item.title}</h4>
+                            <p className="text-[11px] text-slate-500">{item.desc}</p>
+                          </div>
+                          <span className="futuristic-arrow !w-6 !h-6 shrink-0">
+                            <ArrowRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="max-w-[290px] w-full mx-auto px-4 py-2 rounded-2xl bg-gradient-to-r from-slate-200/80 via-slate-300/75 to-slate-200/80 backdrop-blur-md border border-white/60 shadow-[0_8px_24px_rgba(15,23,42,0.12)] flex items-center justify-between gap-3 text-xs text-slate-700 shrink-0">
